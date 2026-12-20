@@ -499,7 +499,7 @@
     .composer-box textarea { min-height:30px; font-size:15px; color:#f1f1f1; }
     .composer-bar { min-height:34px; gap:8px; }
     .composer-meta { font-size:10.5px; color:#858585; }
-    .send-btn { width:34px; height:34px; border-radius:50%; background:#ededed; color:#111; }
+    .send-btn { width:34px; height:34px; margin-left:0 !important; border-radius:50%; background:#ededed; color:#111; }
     .send-btn:hover:not(:disabled) { background:#fff; }
     .composer-hint { color:#777; font-size:10.5px; margin-top:9px; }
     .canvas-col { background:#151515; border-left-color:rgba(255,255,255,.07); }
@@ -545,7 +545,7 @@
     .canvas-ftr { margin-bottom:86px; }
     .toasts { bottom:94px; }
     @media (min-width:981px) {
-      .mobile-bar { left:calc(50% + 132px) !important; }
+      .mobile-bar { left:50% !important; }
       .composer { padding-bottom:104px !important; }
       .canvas-ftr { margin-bottom:86px; }
     }
