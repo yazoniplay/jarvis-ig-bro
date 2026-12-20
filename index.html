@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Workspace Studio</title>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --rail: #111318;
+      --panel: #161920;
+      --surface: #1d212b;
+      --surface-2: #262c38;
+      --line: rgba(255,255,255,0.08);
+      --line-hi: rgba(255,255,255,0.18);
+      --text: #f3f5f8;
+      --text-2: #c5ccd6;
+      --muted: #8892a2;
+      --accent: #ffffff;
+      --accent-ink: #0b0c0f;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+    body { display: flex; height: 100dvh; height: var(--vvh, 100dvh); }
+
+    button, input, select, textarea { font: inherit; color: var(--text); }
+    button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 140ms ease; white-space: nowrap;
+    }
+    button:hover { background: var(--surface-2); border-color: var(--line-hi); color: var(--text); }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { background: #e5e7eb; }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    button.ghost:hover { background: var(--surface); color: var(--text); }
+    button.icon { width: 34px; height: 34px; padding: 0; }
+
+    .shell { flex: 1; display: grid; grid-template-columns: 280px minmax(0,1fr); min-width: 0; transition: grid-template-columns 200ms ease; }
+    .shell.collapsed { grid-template-columns: 0px minmax(0,1fr); }
+
+    /* Sidebar */
+    aside {
+      width: 280px; background: var(--rail); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden; z-index: 40;
+    }
+    .shell.collapsed aside { width: 0; opacity: 0; pointer-events: none; border-right-color: transparent; }
+    .rail-hdr { padding: 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px; }
+    .rail-title { font-size: 13px; font-weight: 650; margin-right: auto; display: flex; align-items: center; gap: 7px; }
+    .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+    .rail-filters { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+    .search { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); font-size: 12.5px; outline: none; }
+    .search:focus { border-color: var(--line-hi); }
+    .chips { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+    .chip { padding: 3px 9px; font-size: 11px; border-radius: 999px; background: transparent; color: var(--muted); flex-shrink: 0; }
+    .chip.active { background: #fff; color: #0b0c0f; border-color: #fff; font-weight: 650; }
+    .rail-scroll { flex: 1; overflow-y: auto; padding: 8px; }
+    .skill { padding: 9px 10px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 6px; }
+    .skill.off { opacity: 0.45; }
+    .skill-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .skill-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+    .skill-name { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .skill-rule { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.38; }
+    .rail-ftr { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; gap: 6px; }
+    .rail-ftr button { flex: 1; font-size: 12px; }
+
+    /* Workspace */
+    .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: radial-gradient(1200px 500px at 50% -10%, rgba(255,255,255,0.05), transparent 60%), var(--bg); }
+    header {
+      height: 56px; padding: 0 14px; border-bottom: 1px solid var(--line);
+      background: rgba(11,12,15,0.78); backdrop-filter: blur(14px);
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .hdr-right { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+    .dot-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot-pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    .mobile-bar { display: none; padding: 6px 12px; gap: 6px; border-bottom: 1px solid var(--line); background: var(--rail); }
+    .mobile-bar button { flex: 1; }
+    .mobile-bar button.active { background: #fff; color: #0b0c0f; border-color: #fff; font-weight: 650; }
+
+    .panes { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,46%); min-height: 0; }
+    .panes.no-canvas { grid-template-columns: minmax(0,1fr) 0px; }
+
+    /* Chat */
+    .chat-col { display: flex; flex-direction: column; min-height: 0; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 20px 16px 28px; }
+    .chat-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .msg { padding: 13px 16px; border-radius: 16px; border: 1px solid var(--line); line-height: 1.6; font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
+    .msg.user { background: var(--surface-2); border-color: var(--line-hi); margin-left: auto; max-width: 84%; border-bottom-right-radius: 5px; }
+    .msg.assistant { background: var(--panel); border-bottom-left-radius: 5px; }
+
+    .commit-card { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-hi); background: var(--bg); white-space: normal; font-size: 12.5px; }
+    .commit-grid { display: grid; grid-template-columns: 74px 1fr; gap: 4px 10px; margin: 8px 0 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .commit-grid code { color: var(--text); word-break: break-all; }
+
+    .composer { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
+    .composer-box {
+      max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end;
+      background: var(--panel); border: 1px solid var(--line-hi); border-radius: 22px;
+      padding: 8px 10px 8px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .composer-box textarea { flex: 1; border: 0; background: transparent; resize: none; min-height: 36px; max-height: 170px; outline: none; font-size: 14.5px; line-height: 1.5; padding: 6px 0; }
+    .send-btn { width: 36px; height: 36px; border-radius: 50%; padding: 0; background: #fff; color: #0b0c0f; border-color: #fff; font-weight: 700; }
+
+    /* Canvas */
+    .canvas-col { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--rail); overflow: hidden; }
+    .panes.no-canvas .canvas-col { border-left-color: transparent; opacity: 0; pointer-events: none; }
+    .tabs { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px; }
+    .tabs button.active { background: #fff; color: #0b0c0f; border-color: #fff; font-weight: 650; }
+    .status-msg { margin-left: auto; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+    .canvas-body { flex: 1; overflow: auto; }
+    iframe.preview { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+    pre.code { margin: 0; padding: 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.58; white-space: pre-wrap; }
+
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 35; }
+    dialog { width: min(500px, 92vw); border: 1px solid var(--line-hi); border-radius: 18px; background: var(--rail); color: var(--text); padding: 20px; }
+    dialog::backdrop { background: rgba(0,0,0,0.72); }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input.full, textarea.full, select.full { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+    .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    @media (max-width: 980px) {
+      .shell, .shell.collapsed { grid-template-columns: 1fr; }
+      aside, .shell.collapsed aside { position: fixed; top: 0; bottom: 0; left: 0; width: min(300px, 86vw); opacity: 1; pointer-events: none; transform: translateX(-105%); transition: transform 200ms ease; }
+      aside.open { transform: translateX(0); pointer-events: auto; }
+      .backdrop.open { display: block; }
+      .mobile-bar { display: flex; }
+      .panes, .panes.no-canvas { grid-template-columns: 1fr; }
+      .panes.no-canvas .canvas-col { opacity: 1; pointer-events: auto; }
+      .workspace[data-view="chat"] .canvas-col { display: none; }
+      .workspace[data-view="canvas"] .chat-col { display: none; }
+      .canvas-col { border-left: 0; }
+      #btnToggleCanvas, .dot-pill { display: none; }
+      input, select, textarea { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="backdrop" class="backdrop"></div>
+  <div id="shell" class="shell">
+    <aside id="sidebar">
+      <div class="rail-hdr">
+        <div class="rail-title">Skills <span id="skillBadge" class="pill">0/0</span></div>
+        <button id="btnAddSkill" class="icon ghost" title="Add skill">+</button>
+        <button id="btnCloseSidebar" class="icon ghost" title="Collapse">×</button>
+      </div>
+      <div class="rail-filters">
+        <input id="skillSearch" class="search" type="search" placeholder="Search skills..." />
+        <div id="chips" class="chips"></div>
+      </div>
+      <div id="skillsList" class="rail-scroll"></div>
+      <div class="rail-ftr">
+        <button id="btnEnableAll">All on</button>
+        <button id="btnDisableAll">All off</button>
+      </div>
+    </aside>
+
+    <div id="main" class="workspace" data-view="chat">
+      <header>
+        <button id="btnToggleSidebar" class="icon ghost" title="Toggle sidebar">☰</button>
+        <select id="modeSelect" style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:600;">
+          <option value="artifact">Artifact Mode</option>
+          <option value="code">Code Mode</option>
+        </select>
+        <span id="ghPill" class="dot-pill"><span class="dot"></span><span id="ghText">No PAT</span></span>
+        <div class="hdr-right">
+          <button id="btnToggleCanvas">Canvas</button>
+          <button id="btnSettings" class="primary">Tokens</button>
+        </div>
+      </header>
+
+      <div class="mobile-bar">
+        <button id="mChat" class="active">Chat</button>
+        <button id="mCanvas">Canvas</button>
+      </div>
+
+      <div id="panes" class="panes">
+        <section class="chat-col">
+          <div id="chatScroll" class="chat-scroll">
+            <div id="chatLog" class="chat-inner"></div>
+          </div>
+          <div class="composer">
+            <div class="composer-box">
+              <textarea id="promptInput" rows="1" placeholder="Build a UI, or say: commit to owner/repo at path/file.html on branch ai/update"></textarea>
+              <button id="btnSend" class="send-btn" title="Send">↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="canvas-col">
+          <div class="tabs">
+            <button id="tabPreview" class="active">Preview</button>
+            <button id="tabCode">Code</button>
+            <button id="tabDiff">Diff</button>
+            <span id="statusMsg" class="status-msg"></span>
+          </div>
+          <div id="canvasBody" class="canvas-body"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="settingsDialog">
+    <h3 style="margin:0 0 6px;">Tokens & Endpoint</h3>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">Stored locally. If direct browser fetch hits CORS, enable the CORS proxy or serve over <code>http://localhost</code>.</p>
+    <div class="field"><label>GitHub PAT (Contents: Read & Write)</label><input id="ghToken" type="password" class="full" placeholder="github_pat_..." /></div>
+    <div class="field"><label>AI Endpoint (OpenAI-compatible)</label><input id="aiUrl" class="full" value="https://api.openai.com/v1/chat/completions" /></div>
+    <div class="field"><label>Model</label><input id="aiModel" class="full" value="gpt-4o-mini" /></div>
+    <div class="field"><label>AI API Key (optional)</label><input id="aiKey" type="password" class="full" placeholder="sk-..." /></div>
+    <div class="field"><label>Optional CORS Proxy Prefix (e.g. https://corsproxy.io/?)</label><input id="corsProxy" class="full" placeholder="Leave blank for direct fetch" /></div>
+    <div class="row">
+      <button id="btnCancelSettings">Cancel</button>
+      <button id="btnSaveSettings" class="primary">Save</button>
+    </div>
+  </dialog>
+
+  <dialog id="skillDialog">
+    <h3 style="margin:0 0 10px;">Add Skill</h3>
+    <div class="field"><label>Name</label><input id="skName" class="full" /></div>
+    <div class="field"><label>Category</label><select id="skCat" class="full"><option>Git</option><option>Code</option><option>UI/UX</option><option>Security</option><option>Docs</option></select></div>
+    <div class="field"><label>Rule</label><textarea id="skRule" class="full" rows="3"></textarea></div>
+    <div class="row">
+      <button id="btnCancelSkill">Cancel</button>
+      <button id="btnSaveSkill" class="primary">Add</button>
+    </div>
+  </dialog>
+
+  <script>
+    const DEFAULT_SKILLS = [
+      { id: "git-1", category: "Git", name: "Git Hygiene", enabled: true, rule: "Never commit directly to main or master." },
+      { id: "git-2", category: "Git", name: "NL Commit JSON", enabled: true, rule: "Emit a ```json github_commit block when asked to commit." },
+      { id: "git-3", category: "Git", name: "SHA Guard", enabled: true, rule: "Fetch existing file SHA before updating via Contents API." },
+      { id: "git-4", category: "Git", name: "Branch Prefixes", enabled: true, rule: "Use feat/, fix/, or ai/ branch names." },
+      { id: "git-5", category: "Git", name: "PR Summary", enabled: true, rule: "Summarize file changes and test steps." },
+      { id: "git-6", category: "Git", name: "Minimal Diffs", enabled: true, rule: "Avoid touching unrelated code." },
+      { id: "code-1", category: "Code", name: "Clean Split", enabled: true, rule: "Keep state, rendering, and network calls separate." },
+      { id: "code-2", category: "Code", name: "Zero Bloat", enabled: true, rule: "Prefer native browser APIs." },
+      { id: "code-3", category: "Code", name: "Error Handling", enabled: true, rule: "Surface HTTP, CORS, and API errors clearly." },
+      { id: "code-4", category: "Code", name: "Strict Types", enabled: false, rule: "Avoid implicit any or loose checks." },
+      { id: "code-5", category: "Code", name: "DRY Helpers", enabled: true, rule: "Extract repeated logic." },
+      { id: "code-6", category: "Code", name: "Perf Guard", enabled: false, rule: "Avoid unnecessary DOM rebuilds." },
+      { id: "code-7", category: "Code", name: "Self Review", enabled: false, rule: "Check edge cases before responding." },
+      { id: "ui-1", category: "UI/UX", name: "Dark Studio", enabled: true, rule: "High-contrast dark surfaces and crisp borders." },
+      { id: "ui-2", category: "UI/UX", name: "Mobile Ready", enabled: true, rule: "Support 100dvh and slide-over drawers." },
+      { id: "ui-3", category: "UI/UX", name: "Accessible", enabled: true, rule: "Keep labels, contrast, and keyboard focus clear." },
+      { id: "ui-4", category: "UI/UX", name: "Snappy Motion", enabled: false, rule: "Short transitions under 240ms." },
+      { id: "ui-5", category: "UI/UX", name: "Token Scale", enabled: false, rule: "Reuse spacing and radii tokens." },
+      { id: "sec-1", category: "Security", name: "XSS Escape", enabled: true, rule: "Escape HTML before inserting text." },
+      { id: "sec-2", category: "Security", name: "No Secrets", enabled: true, rule: "Never embed tokens in artifacts." },
+      { id: "sec-3", category: "Security", name: "Path Check", enabled: true, rule: "Block .. and leading slashes." },
+      { id: "sec-4", category: "Security", name: "QA Checks", enabled: false, rule: "Include verification steps." },
+      { id: "doc-1", category: "Docs", name: "Direct Tone", enabled: true, rule: "Skip filler." },
+      { id: "doc-2", category: "Docs", name: "Setup Notes", enabled: false, rule: "Document env/token requirements." },
+      { id: "doc-3", category: "Docs", name: "Trade-offs", enabled: false, rule: "State why a design was chosen." }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const loadJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
+
+    if (window.visualViewport) {
+      const sync = () => document.documentElement.style.setProperty("--vvh", `${window.visualViewport.height}px`);
+      window.visualViewport.addEventListener("resize", sync);
+      sync();
+    }
+
+    const savedSkills = loadJson("ws_skills_v3", null);
+    const state = {
+      config: loadJson("ws_cfg_v3", {}),
+      skills: Array.isArray(savedSkills) && savedSkills.length ? savedSkills : DEFAULT_SKILLS.map((s) => ({ ...s })),
+      messages: [{ role: "assistant", text: "Studio online. Ask for a UI artifact or say: commit to owner/repo at artifacts/widget.html on branch ai/update" }],
+      artifactCode: "<!doctype html><html><body style='font-family:system-ui;padding:28px;background:#111318;color:#f3f5f8;'><h2>Live Canvas</h2><p style='color:#8892a2;'>Ask for an artifact in chat or commit via natural language.</p></body></html>",
+      lastCommitted: "",
+      activeTab: "preview",
+      category: "All",
+      search: "",
+      collapsed: false,
+      canvasOpen: true
+    };
+    const pendingCommits = new Map();
+
+    const save = () => {
+      localStorage.setItem("ws_cfg_v3", JSON.stringify(state.config));
+      localStorage.setItem("ws_skills_v3", JSON.stringify(state.skills));
+    };
+    const setStatus = (msg) => { $("statusMsg").textContent = msg || ""; };
+
+    async function resilientFetch(url, options) {
+      const proxy = (state.config.corsProxy || "").trim();
+      const target = proxy ? `${proxy}${encodeURIComponent(url)}` : url;
+      try {
+        return await fetch(target, options);
+      } catch (err) {
+        const originNote = location.protocol === "file:" ? " (opened via file://; try a local HTTP server)" : "";
+        throw new Error(`Failed to fetch ${url}${originNote} — likely CORS, network block, or invalid endpoint.`);
+      }
+    }
+
+    function renderChips() {
+      const cats = ["All", ...new Set(state.skills.map((s) => s.category || "Custom"))];
+      $("chips").innerHTML = cats.map((c) => `<button class="chip ${c === state.category ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+      $("chips").querySelectorAll(".chip").forEach((b) => { b.onclick = () => { state.category = b.dataset.cat; renderChips(); renderSkills(); }; });
+    }
+
+    function renderSkills() {
+      const on = state.skills.filter((s) => s.enabled).length;
+      $("skillBadge").textContent = `${on}/${state.skills.length}`;
+      const q = state.search.toLowerCase();
+      const rows = state.skills
+        .map((s, i) => ({ s, i }))
+        .filter(({ s }) => (state.category === "All" || s.category === state.category) && (!q || s.name.toLowerCase().includes(q) || s.rule.toLowerCase().includes(q)));
+      $("skillsList").innerHTML = rows.map(({ s, i }) => `
+        <div class="skill ${s.enabled ? "" : "off"}">
+          <div class="skill-cat">${esc(s.category)}</div>
+          <div class="skill-top">
+            <span class="skill-name">${esc(s.name)}</span>
+            <input type="checkbox" ${s.enabled ? "checked" : ""} data-idx="${i}" />
+          </div>
+          <div class="skill-rule">${esc(s.rule)}</div>
+        </div>
+      `).join("");
+      $("skillsList").querySelectorAll("input[type=checkbox]").forEach((cb) => { cb.onchange = () => { state.skills[Number(cb.dataset.idx)].enabled = cb.checked; save(); renderSkills(); }; });
+    }
+
+    function parseCommit(text) {
+      if (!/\b(commit|push|upload)\b/i.test(text)) return null;
+      const repo = text.match(/\b([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)\b/);
+      if (!repo) return null;
+      const branch = text.match(/\b(?:branch|on)\s+([a-zA-Z0-9_./-]+)/i);
+      const path = text.match(/\b(?:at|file|path)\s+([a-zA-Z0-9_./-]+\.[a-zA-Z0-9]+)\b/i);
+      return { owner: repo[1], repo: repo[2], branch: branch ? branch[1].replace(/[.,;]+$/, "") : "ai/studio-update", path: path ? path[1] : "artifacts/widget.html", message: "feat(studio): update artifact" };
+    }
+
+    async function doCommit(id) {
+      const spec = pendingCommits.get(id);
+      if (!spec) return;
+      const token = state.config.ghToken;
+      if (!token) return alert("Add your GitHub PAT in Tokens first.");
+      if (!spec.branch || spec.branch === "main" || spec.branch === "master") return alert("Refusing direct commit to main/master.");
+      setStatus("Committing...");
+      const base = `[https://api.github.com/repos/$](https://api.github.com/repos/$){spec.owner}/${spec.repo}`;
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      try {
+        const refRes = await resilientFetch(`${base}/git/ref/heads/${encodeURIComponent(spec.branch)}`, { headers });
+        if (refRes.status === 404) {
+          const repoRes = await resilientFetch(base, { headers });
+          const defBranch = (await repoRes.json()).default_branch || "main";
+          const mainRef = await resilientFetch(`${base}/git/ref/heads/${encodeURIComponent(defBranch)}`, { headers });
+          const sha = (await mainRef.json()).object.sha;
+          await resilientFetch(`${base}/git/refs`, { method: "POST", headers, body: JSON.stringify({ ref: `refs/heads/${spec.branch}`, sha }) });
+        }
+        let fileSha;
+        const fRes = await resilientFetch(`${base}/contents/${spec.path}?ref=${encodeURIComponent(spec.branch)}`, { headers });
+        if (fRes.ok) fileSha = (await fRes.json()).sha;
+        const bytes = new TextEncoder().encode(state.artifactCode);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const putRes = await resilientFetch(`${base}/contents/${spec.path}`, {
+          method: "PUT", headers,
+          body: JSON.stringify({ message: spec.message, content: btoa(bin), branch: spec.branch, ...(fileSha ? { sha: fileSha } : {}) })
+        });
+        if (!putRes.ok) throw new Error(`GitHub ${putRes.status}`);
+        state.lastCommitted = state.artifactCode;
+        setStatus(`Committed to ${spec.branch}`);
+        const el = document.getElementById(`cstate-${id}`);
+        if (el) el.textContent = "Committed!";
+      } catch (e) {
+        setStatus(e.message);
+        const el = document.getElementById(`cstate-${id}`);
+        if (el) el.textContent = e.message;
+      }
+    }
+
+    function renderChat() {
+      $("chatLog").innerHTML = state.messages.map((m) => {
+        if (m.role === "user") return `<div class="msg user">${esc(m.text)}</div>`;
+        const card = m.commit ? `
+          <div class="commit-card">
+            <strong>Commit Proposal</strong> <span id="cstate-${m.cid}" style="color:var(--ok);"></span>
+            <div class="commit-grid">
+              <span>Repo</span><code>${esc(m.commit.owner)}/${esc(m.commit.repo)}</code>
+              <span>Branch</span><code>${esc(m.commit.branch)}</code>
+              <span>File</span><code>${esc(m.commit.path)}</code>
+            </div>
+            <button class="primary" data-cid="${m.cid}">Approve & Commit</button>
+          </div>` : "";
+        return `<div class="msg assistant">${esc(m.text)}${card}</div>`;
+      }).join("");
+      $("chatLog").querySelectorAll("button[data-cid]").forEach((b) => { b.onclick = () => doCommit(b.dataset.cid); });
+      $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
+    }
+
+    function renderCanvas() {
+      const hasGh = Boolean(state.config.ghToken);
+      $("ghPill").classList.toggle("ok", hasGh);
+      $("ghText").textContent = hasGh ? "PAT set" : "No PAT";
+      const body = $("canvasBody");
+      if (state.activeTab === "preview") {
+        body.innerHTML = `<iframe class="preview" sandbox="allow-scripts"></iframe>`;
+        body.querySelector("iframe").srcdoc = state.artifactCode;
+      } else if (state.activeTab === "code") {
+        body.innerHTML = `<pre class="code">${esc(state.artifactCode)}</pre>`;
+      } else {
+        const a = state.lastCommitted.split("\n"), b = state.artifactCode.split("\n");
+        const lines = [];
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+          if (a[i] === b[i]) continue;
+          if (a[i] !== undefined) lines.push(`- ${a[i]}`);
+          if (b[i] !== undefined) lines.push(`+ ${b[i]}`);
+        }
+        body.innerHTML = `<pre class="code">${esc(lines.join("\n") || "(no changes vs last commit)")}</pre>`;
+      }
+    }
+
+    async function send() {
+      const prompt = $("promptInput").value.trim();
+      if (!prompt) return;
+      $("promptInput").value = "";
+      state.messages.push({ role: "user", text: prompt });
+      renderChat();
+      setStatus("Thinking...");
+      try {
+        const commit = parseCommit(prompt);
+        let reply = "";
+        let html = null;
+        if (!state.config.aiKey) {
+          reply = commit ? `Ready to commit to ${commit.owner}/${commit.repo}.` : `Updated preview in ${$("modeSelect").value} mode.`;
+          if (!commit) html = `<!doctype html><html><body style="font-family:system-ui;padding:28px;background:#111318;color:#f3f5f8;"><h2>${esc(prompt)}</h2><p style="color:#8892a2;">Local mode (add an AI key in Tokens for live LLM replies).</p></body></html>`;
+        } else {
+          const rules = state.skills.filter((s) => s.enabled).map((s) => `- ${s.rule}`).join("\n");
+          const res = await resilientFetch(state.config.aiUrl || "[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.config.aiKey}` },
+            body: JSON.stringify({
+              model: state.config.aiModel || "gpt-4o-mini",
+              messages: [
+                { role: "system", content: `Follow these rules:\n${rules}\nInclude \`\`\`html for UI updates.` },
+                ...state.messages.slice(-6).map((m) => ({ role: m.role, content: m.text }))
+              ]
+            })
+          });
+          if (!res.ok) throw new Error(`API ${res.status}`);
+          const data = await res.json();
+          reply = data?.choices?.[0]?.message?.content || "No response.";
+          const m = reply.match(/```html\s*([\s\S]*?)```/i);
+          if (m) html = m[1].trim();
+        }
+        const cid = commit ? String(Date.now()) : null;
+        if (commit) pendingCommits.set(cid, commit);
+        state.messages.push({ role: "assistant", text: reply, commit, cid });
+        if (html) state.artifactCode = html;
+        renderChat();
+        renderCanvas();
+        setStatus("Ready");
+      } catch (e) {
+        state.messages.push({ role: "assistant", text: e.message });
+        renderChat();
+        setStatus("Fetch failed");
+      }
+    }
+
+    const isMobile = () => window.matchMedia("(max-width: 980px)").matches;
+    const toggleSidebar = () => {
+      if (isMobile()) { $("sidebar").classList.toggle("open"); $("backdrop").classList.toggle("open"); }
+      else { state.collapsed = !state.collapsed; $("shell").classList.toggle("collapsed", state.collapsed); }
+    };
+    $("btnToggleSidebar").onclick = toggleSidebar;
+    $("btnCloseSidebar").onclick = () => { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("open"); state.collapsed = true; $("shell").classList.toggle("collapsed", !isMobile()); };
+    $("backdrop").onclick = () => { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("open"); };
+    $("btnToggleCanvas").onclick = () => { state.canvasOpen = !state.canvasOpen; $("panes").classList.toggle("no-canvas", !state.canvasOpen); };
+    $("mChat").onclick = () => { $("main").dataset.view = "chat"; $("mChat").classList.add("active"); $("mCanvas").classList.remove("active"); };
+    $("mCanvas").onclick = () => { $("main").dataset.view = "canvas"; $("mCanvas").classList.add("active"); $("mChat").classList.remove("active"); };
+    $("skillSearch").oninput = (e) => { state.search = e.target.value; renderSkills(); };
+    $("btnEnableAll").onclick = () => { state.skills.forEach((s) => s.enabled = true); save(); renderSkills(); };
+    $("btnDisableAll").onclick = () => { state.skills.forEach((s) => s.enabled = false); save(); renderSkills(); };
+    $("btnSend").onclick = send;
+    $("promptInput").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+
+    for (const [id, tab] of [["tabPreview","preview"],["tabCode","code"],["tabDiff","diff"]]) {
+      $(id).onclick = () => {
+        state.activeTab = tab;
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+        $(id).classList.add("active");
+        renderCanvas();
+      };
+    }
+
+    $("btnSettings").onclick = () => {
+      $("ghToken").value = state.config.ghToken || "";
+      $("aiUrl").value = state.config.aiUrl || "[https://api.openai.com/v1/chat/completions](https://api.openai.com/v1/chat/completions)";
+      $("aiModel").value = state.config.aiModel || "gpt-4o-mini";
+      $("aiKey").value = state.config.aiKey || "";
+      $("corsProxy").value = state.config.corsProxy || "";
+      $("settingsDialog").showModal();
+    };
+    $("btnCancelSettings").onclick = () => $("settingsDialog").close();
+    $("btnSaveSettings").onclick = () => {
+      state.config = { ghToken: $("ghToken").value.trim(), aiUrl: $("aiUrl").value.trim(), aiModel: $("aiModel").value.trim(), aiKey: $("aiKey").value.trim(), corsProxy: $("corsProxy").value.trim() };
+      save(); renderCanvas(); $("settingsDialog").close();
+    };
+
+    $("btnAddSkill").onclick = () => { $("skName").value = ""; $("skRule").value = ""; $("skillDialog").showModal(); };
+    $("btnCancelSkill").onclick = () => $("skillDialog").close();
+    $("btnSaveSkill").onclick = () => {
+      const name = $("skName").value.trim(), rule = $("skRule").value.trim();
+      if (!name || !rule) return;
+      state.skills.unshift({ id: `c-${Date.now()}`, category: $("skCat").value, name, enabled: true, rule });
+      save(); renderChips(); renderSkills(); $("skillDialog").close();
+    };
+
+    renderChips();
+    renderSkills();
+    renderChat();
+    renderCanvas();
+  </script>
+</body>
+</html>
