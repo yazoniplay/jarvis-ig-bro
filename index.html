@@ -561,6 +561,31 @@
       .effort-menu { right:0; width:min(258px,calc(100vw - 40px)); }
       .vp-group,#btnToggleCanvas,.dot-pill { display:none; }
     }
+    /* Dock destinations are exclusive workspaces on desktop and mobile. */
+    .workspace[data-view="chat"] .panes,
+    .workspace[data-view="code"] .panes,
+    .workspace[data-view="artifacts"] .panes {
+      display:grid !important;
+      grid-template-columns:minmax(0,1fr) !important;
+    }
+    .workspace[data-view="chat"] .chat-col { display:flex !important; }
+    .workspace[data-view="chat"] .canvas-col { display:none !important; }
+    .workspace[data-view="code"] .chat-col,
+    .workspace[data-view="artifacts"] .chat-col { display:none !important; }
+    .workspace[data-view="code"] .canvas-col,
+    .workspace[data-view="artifacts"] .canvas-col {
+      display:flex !important; min-width:0; width:100%; border:0; opacity:1; pointer-events:auto;
+    }
+    .workspace[data-view="code"] .canvas-hdr,
+    .workspace[data-view="code"] .canvas-ftr,
+    .workspace[data-view="artifacts"] .canvas-hdr,
+    .workspace[data-view="artifacts"] .canvas-ftr { display:none !important; }
+    .workspace[data-view="code"] .canvas-body,
+    .workspace[data-view="artifacts"] .canvas-body {
+      flex:1 1 auto; min-height:0; width:100%; overflow:auto;
+    }
+    .workspace[data-view="artifacts"] .canvas-body { overflow:hidden; }
+    .workspace[data-view="artifacts"] .preview-stage { min-height:100%; }
     @media (max-width:420px) {
       .composer-meta { max-width:105px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .effort-trigger { padding:0 8px; gap:5px; }
@@ -1404,7 +1429,7 @@
         if (view === "code") state.activeTab = "code";
         else if (view === "artifacts") state.activeTab = "preview";
         $("panes").classList.toggle("no-canvas", !state.canvasOpen);
-        $("main").dataset.view = isMobile() ? (isChat ? "chat" : "canvas") : "chat";
+        $("main").dataset.view = view;
         renderDockState();
         if (!isChat) ui.renderCanvas();
       }
