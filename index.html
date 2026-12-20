@@ -146,6 +146,8 @@
 
     .rail-ftr { padding: 9px 10px; border-top: 1px solid var(--line); display: flex; gap: 6px; flex-shrink: 0; }
     .rail-ftr button { flex: 1; font-size: 12px; padding: 6px 8px; }
+    .skill-footer { flex-wrap:wrap; }
+    .skill-footer button { flex:1 1 calc(33.333% - 6px); min-width:56px; font-size:10px; padding:6px 5px; }
 
     .rail-account {
       padding: 10px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
@@ -702,7 +704,7 @@
           <div id="chips" class="chips"></div>
         </div>
         <div id="skillsList" class="rail-scroll"></div>
-        <div class="rail-ftr">
+        <div class="rail-ftr skill-footer">
           <button id="btnEnableAll">All on</button>
           <button id="btnDisableAll">All off</button>
           <button id="btnImportSkill" type="button" title="Import a SKILL.md file">Import SKILL.md</button>
@@ -930,6 +932,7 @@
       </footer>
       </section>
     </div>
+  </div>
 
   <dialog id="pluginDialog" aria-labelledby="dlgPluginTitle">
     <h3 id="dlgPluginTitle">Add an MCP server</h3>
