@@ -595,10 +595,12 @@
     .rail-seg button { min-width:0; padding:7px 8px; font-size:11.5px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
     .rail-seg button .ico { width:14px; height:14px; }
     .plugin-gateway-status { color:var(--muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
-    .plugins-dialog { width:min(1040px,calc(100vw - 36px)); max-width:none; max-height:min(850px,calc(100dvh - 42px)); margin:auto; padding:0; overflow:hidden; color:var(--text); background:#151515; border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 30px 100px rgba(0,0,0,.68); }
+    .plugins-overlay { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto; background:rgba(0,0,0,.68); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+    .plugins-overlay[hidden] { display:none !important; }
+    .plugins-dialog { position:relative; flex:0 1 auto; width:min(1040px,calc(100vw - 36px)); max-width:none; max-height:min(850px,calc(100dvh - 42px)); margin:0; padding:0; overflow:hidden; color:var(--text); background:#151515; border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 30px 100px rgba(0,0,0,.68); animation:dlgIn 180ms var(--ease); }
     .plugins-dialog::backdrop { background:rgba(0,0,0,.66); backdrop-filter:blur(7px); }
     .plugins-shell { display:flex; flex-direction:column; max-height:min(850px,calc(100dvh - 42px)); min-height:420px; }
-    .plugins-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:26px 28px 20px; border-bottom:1px solid rgba(255,255,255,.07); }
+    .plugins-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; height:auto; min-height:0; flex:0 0 auto; padding:26px 28px 20px; border-bottom:1px solid rgba(255,255,255,.07); background:transparent; }
     .plugins-eyebrow { color:#888; font-size:10px; font-weight:700; letter-spacing:.14em; }
     .plugins-heading h2 { margin:6px 0 5px; font-size:24px; font-weight:650; letter-spacing:-.04em; }
     .plugins-heading p { margin:0; color:#929292; font-size:13px; line-height:1.5; }
@@ -639,7 +641,8 @@
     .plugin-launch .ico { width:15px; height:15px; }
     .plugin-launch .pill { margin-left:1px; min-width:18px; padding:2px 5px; background:#303030; border-radius:999px; color:#ccc; font-size:9px; }
     @media (max-width:760px) {
-      .plugins-dialog { width:calc(100vw - 18px); max-height:calc(100dvh - 18px); border-radius:18px; }
+      .plugins-overlay { padding:9px; }
+      .plugins-dialog { width:100%; max-height:calc(100dvh - 18px); border-radius:18px; }
       .plugins-shell { max-height:calc(100dvh - 18px); min-height:300px; }
       .plugins-head { padding:20px 17px 15px; }
       .plugins-heading h2 { font-size:21px; }
@@ -883,8 +886,9 @@
     </div>
   </dialog>
 
-  <dialog id="pluginsDialog" class="plugins-dialog" aria-labelledby="pluginsDialogTitle">
+  <div id="pluginsDialog" class="plugins-overlay" hidden>
     <div class="plugins-shell">
+      <section class="plugins-dialog" role="dialog" aria-modal="true" aria-labelledby="pluginsDialogTitle" tabindex="-1">
       <header class="plugins-head">
         <div class="plugins-heading">
           <div class="plugins-eyebrow">JARVIS WORKSPACE</div>
@@ -920,8 +924,8 @@
         <span>15 integrations · Add custom MCP servers</span>
         <span>Connections are managed by your Plugin Gateway.</span>
       </footer>
+      </section>
     </div>
-  </dialog>
 
   <dialog id="pluginDialog" aria-labelledby="dlgPluginTitle">
     <h3 id="dlgPluginTitle">Add an MCP server</h3>
