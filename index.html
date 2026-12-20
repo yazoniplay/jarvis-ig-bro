@@ -1253,6 +1253,37 @@
           return res;
         },
 
+        async requestJson(url, options = {}, timeoutMs = 12000) {
+          const proxy = (state.config.corsProxy || "").trim();
+          const target = proxy ? proxy + encodeURIComponent(url) : url;
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+          const fetchOptions = { ...options, signal: controller.signal };
+          let response;
+          let raw = "";
+          try {
+            response = await fetch(target, fetchOptions);
+            // Keep the timeout active while the body downloads. fetch() alone only waits for headers.
+            raw = await response.text();
+          } catch (error) {
+            if (controller.signal.aborted || (error && error.name === "AbortError")) {
+              throw new Error("AI request timed out after " + Math.round(timeoutMs / 1000) + " seconds (including response download).");
+            }
+            const fileNote = location.protocol === "file:" ? " (opened via file://; serve over http://localhost)" : "";
+            throw new Error("Network/CORS error fetching " + url + fileNote + ". Check the provider URL and CORS settings.");
+          } finally {
+            clearTimeout(timeoutId);
+          }
+          if (!response.ok) {
+            throw new Error("AI API HTTP " + response.status + (raw ? ": " + raw.slice(0, 220) : ""));
+          }
+          try {
+            return raw ? JSON.parse(raw) : {};
+          } catch {
+            throw new Error("AI provider returned invalid JSON instead of a chat completion.");
+          }
+        },
+
         async callAI(messages) {
           const rules = state.skills.filter((s) => s.enabled).map((s) => "- " + s.rule).join("\n");
           const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort) ? state.config.reasoningEffort : "medium";
@@ -1312,17 +1343,11 @@
                   ...(isGroqGptOss ? { include_reasoning: false } : {}),
                   ...(provider.groq && nativeEffort && !isGroqGptOss ? { reasoning_format: "hidden" } : {})
                 };
-                const res = await this.request(provider.url, {
+                const data = await this.requestJson(provider.url, {
                   method: "POST",
                   headers: { "Content-Type": "application/json", Authorization: "Bearer " + provider.key },
-                  body: JSON.stringify(payload),
-                  timeoutMs: 25000
-                });
-                if (!res.ok) {
-                  const errTxt = await res.text().catch(() => "");
-                  throw new Error(provider.name + " API HTTP " + res.status + (errTxt ? ": " + errTxt.slice(0, 180) : ""));
-                }
-                const data = await res.json();
+                  body: JSON.stringify(payload)
+                }, 12000);
                 const assistant = data && data.choices && data.choices[0] && data.choices[0].message;
                 if (!assistant) throw new Error(provider.name + " API returned an empty response.");
                 const toolCalls = Array.isArray(assistant.tool_calls) ? assistant.tool_calls : [];
@@ -2108,8 +2133,16 @@
 
       function quickGreeting(prompt) {
         const normalized = String(prompt || "").trim();
-        return normalized.length <= 32 &&
-          /^(hi|hello|hey|yo|sup|what'?s up|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(normalized);
+        if (normalized.length > 64) return false;
+        return /^(?:(?:hi|hello|hey|yo|sup)(?:[\s,]+who\s+(?:are\s+(?:you|u)|r\s+u))?|what\s+are\s+you|who\s+are\s+you|who\s+r\s+u|what'?s\s+up|good\s+(?:morning|afternoon|evening))[!.?,\s]*$/i.test(normalized);
+      }
+
+      function quickGreetingReply(prompt) {
+        const normalized = String(prompt || "").trim().toLowerCase();
+        if (/who\s+(?:are\s+(?:you|u)|r\s+u)|what\s+are\s+you/.test(normalized)) {
+          return "I'm JARVIS, your AI assistant. I can chat, help with code, and work with your connected tools.";
+        }
+        return "Yo! What are we working on?";
       }
 
       async function sendPrompt(overrideText) {
@@ -2140,7 +2173,7 @@
           let commit = parse.commit(prompt);
 
           if (quickGreeting(prompt)) {
-            reply = "Yo! What are we working on?";
+            reply = quickGreetingReply(prompt);
           } else if (!state.config.aiKey && !state.config.groqKey) {
             await new Promise((r) => setTimeout(r, 420));
             if (commit) {
