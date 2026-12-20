@@ -1090,6 +1090,7 @@
         plugins: [],
         pluginLoading: false,
         pluginApprovalResolve: null,
+        pluginApprovalTimer: null,
         activeTab: "preview",
         viewport: "desktop",
         collapsed: false,
@@ -1229,15 +1230,25 @@
 
       /* 4. Network Layer */
       const net = {
-        async request(url, options) {
+        async request(url, options = {}) {
           const proxy = (state.config.corsProxy || "").trim();
           const target = proxy ? proxy + encodeURIComponent(url) : url;
+          const timeoutMs = Math.max(1000, Math.min(30000, Number(options.timeoutMs) || 25000));
+          const fetchOptions = { ...options };
+          delete fetchOptions.timeoutMs;
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
           let res;
           try {
-            res = await fetch(target, options);
-          } catch {
+            res = await fetch(target, { ...fetchOptions, signal: controller.signal });
+          } catch (error) {
+            if (controller.signal.aborted || (error && error.name === "AbortError")) {
+              throw new Error("Request timed out after " + Math.round(timeoutMs / 1000) + " seconds. Check the provider URL or try again.");
+            }
             const fileNote = location.protocol === "file:" ? " (opened via file://; serve over http://localhost)" : "";
             throw new Error("Network/CORS error fetching " + url + fileNote + ". Verify endpoint or configure a CORS proxy in Tokens.");
+          } finally {
+            clearTimeout(timeoutId);
           }
           return res;
         },
@@ -1250,7 +1261,11 @@
             : effort === "high"
               ? "Use a more deliberate approach. Check edge cases, verify assumptions, and review the result before responding."
               : "Use a balanced approach: think through important details without overcomplicating the answer.";
-          const pluginToolset = buildPluginToolset();
+          const latestPrompt = String(messages[messages.length - 1]?.text || "");
+          const mentionsIntegration = /\b(canva|github|slack|notion|google\s+drive|figma|linear|atlassian|supabase|vercel|sentry|stripe|airtable|asana|cloudflare|mcp|plugin)\b/i.test(latestPrompt);
+          const requestsAction = /\b(search|find|read|open|list|create|update|edit|send|post|upload|download|deploy|check|inspect|connect|disconnect|comment|issue|pull request|repository|repo|design|page|message|file)\b/i.test(latestPrompt);
+          const pluginToolset = mentionsIntegration && requestsAction
+            ? buildPluginToolset() : { tools: [], map: new Map() };
           const sys = "You are JARVIS, a senior engineer and assistant.\nFollow these active skills:\n" + rules +
             "\nReasoning preference: " + effort + ". " + effortInstruction +
             "\nYou can use connected plugins when relevant. Only call tools that help complete the user's request. Never claim a plugin action succeeded unless its tool result confirms success." +
@@ -1300,7 +1315,8 @@
                 const res = await this.request(provider.url, {
                   method: "POST",
                   headers: { "Content-Type": "application/json", Authorization: "Bearer " + provider.key },
-                  body: JSON.stringify(payload)
+                  body: JSON.stringify(payload),
+                  timeoutMs: 25000
                 });
                 if (!res.ok) {
                   const errTxt = await res.text().catch(() => "");
@@ -1794,6 +1810,8 @@
       function requestPluginApproval(plugin, tool, args) {
         return new Promise((resolve) => {
           state.pluginApprovalResolve = resolve;
+          if (state.pluginApprovalTimer) clearTimeout(state.pluginApprovalTimer);
+          state.pluginApprovalTimer = setTimeout(() => resolvePluginApproval(false), 60000);
           $("pluginApprovalTitle").textContent = "Approve " + (tool.title || tool.name || "plugin action");
           $("pluginApprovalDescription").textContent =
             (plugin.name || plugin.id) + " wants to run " + (tool.name || "a tool") + ". Review the details before allowing it.";
@@ -1809,6 +1827,10 @@
       function resolvePluginApproval(approved) {
         const resolve = state.pluginApprovalResolve;
         state.pluginApprovalResolve = null;
+        if (state.pluginApprovalTimer) {
+          clearTimeout(state.pluginApprovalTimer);
+          state.pluginApprovalTimer = null;
+        }
         if ($("pluginApprovalDialog").open) $("pluginApprovalDialog").close();
         if (resolve) resolve(Boolean(approved));
       }
@@ -2084,6 +2106,12 @@
         ta.style.height = Math.min(ta.scrollHeight, 180) + "px";
       }
 
+      function quickGreeting(prompt) {
+        const normalized = String(prompt || "").trim();
+        return normalized.length <= 32 &&
+          /^(hi|hello|hey|yo|sup|what'?s up|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(normalized);
+      }
+
       async function sendPrompt(overrideText) {
         const prompt = (overrideText !== undefined ? overrideText : $("promptInput").value).trim();
         if (!prompt || state.isThinking) return;
@@ -2111,7 +2139,9 @@
           let nativeEffort = false;
           let commit = parse.commit(prompt);
 
-          if (!state.config.aiKey && !state.config.groqKey) {
+          if (quickGreeting(prompt)) {
+            reply = "Yo! What are we working on?";
+          } else if (!state.config.aiKey && !state.config.groqKey) {
             await new Promise((r) => setTimeout(r, 420));
             if (commit) {
               reply = commit.requestedProtected
