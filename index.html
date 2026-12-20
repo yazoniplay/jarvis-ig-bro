@@ -2459,26 +2459,36 @@
       $("btnNewChat").onclick = startNewChat;
       $("railTabChats").onclick = () => switchRailTab("chats");
       $("railTabSkills").onclick = () => switchRailTab("skills");
-      $("btnPlugins").onclick = () => {
+      function openPluginsMarketplace() {
+        const overlay = $("pluginsDialog");
+        overlay.hidden = false;
+        document.body.classList.add("plugins-marketplace-open");
         renderPlugins();
-        $("pluginsDialog").showModal();
-        refreshPlugins();
+        if (gatewayUrl()) refreshPlugins();
         setTimeout(() => $("pluginSearch").focus(), 0);
-      };
-      $("btnClosePlugins").onclick = () => $("pluginsDialog").close();
+      }
+      function closePluginsMarketplace() {
+        const overlay = $("pluginsDialog");
+        if (overlay.hidden) return;
+        overlay.hidden = true;
+        document.body.classList.remove("plugins-marketplace-open");
+        $("btnPlugins").focus();
+      }
+      $("btnPlugins").onclick = openPluginsMarketplace;
+      $("btnClosePlugins").onclick = closePluginsMarketplace;
       $("pluginsDialog").addEventListener("click", (event) => {
-        if (event.target === $("pluginsDialog")) $("pluginsDialog").close();
+        if (event.target === $("pluginsDialog")) closePluginsMarketplace();
       });
       $("pluginSearch").oninput = (event) => { state.pluginSearch = event.target.value; renderPlugins(); };
       $("btnRefreshPlugins").onclick = () => refreshPlugins();
       $("btnPluginSettings").onclick = () => {
-        $("pluginsDialog").close();
+        closePluginsMarketplace();
         openSettings();
       };
       $("btnAddPlugin").onclick = () => {
+        closePluginsMarketplace();
         if (!gatewayUrl()) {
           toast("Configure the Plugin Gateway in Tokens first.", "err");
-          $("pluginsDialog").close();
           openSettings();
           return;
         }
@@ -2515,11 +2525,13 @@
         const id = button.dataset.pluginId;
         const action = button.dataset.pluginAction;
         if (button.dataset.needsGateway === "true") {
+          closePluginsMarketplace();
           openSettings();
           toast("Set a Plugin Gateway URL before connecting services.");
           return;
         }
         if (action === "manage-token") {
+          closePluginsMarketplace();
           openSettings();
         } else if (action === "connect") {
           const popup = window.open("about:blank", "_blank");
@@ -2784,7 +2796,8 @@
           e.preventDefault();
           startNewChat();
         } else if (e.key === "Escape") {
-          closeMobileDrawer();
+          if (!$("pluginsDialog").hidden) closePluginsMarketplace();
+          else closeMobileDrawer();
         }
       });
 
