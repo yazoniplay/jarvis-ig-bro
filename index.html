@@ -1905,6 +1905,30 @@
             }
           },
           {
+            name: "push_files",
+            description: "Create or update one or more files at exact repository paths on a selected branch. The user must approve the full file list before any write. Use branch main only when the user explicitly asked for a direct push to main.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                owner: { type: "string" },
+                repo: { type: "string" },
+                branch: { type: "string", description: "Target branch. Use main only when the user explicitly requested a direct push to main." },
+                message: { type: "string" },
+                files: {
+                  type: "array", minItems: 1, maxItems: 10,
+                  items: {
+                    type: "object",
+                    properties: { path: { type: "string" }, content: { type: "string" } },
+                    required: ["path", "content"],
+                    additionalProperties: false
+                  }
+                }
+              },
+              required: ["owner", "repo", "branch", "files"],
+              additionalProperties: false
+            }
+          },
+          {
             name: "create_issue",
             description: "Create a GitHub issue in a repository. This action always asks the user to approve it first.",
             inputSchema: {
@@ -1956,6 +1980,56 @@
             number: item.number, title: item.title, state: item.state, url: item.html_url,
             labels: (item.labels || []).map((label) => label.name)
           }));
+        }
+        if (toolName === "push_files") {
+          const branch = String(args.branch || "").trim();
+          if (branch === "master" || !isValidBranchPrefix(branch)) {
+            throw new Error("Target branch must be main or use feat/, fix/, or ai/. Direct pushes to master are disabled.");
+          }
+          const files = Array.isArray(args.files) ? args.files : [];
+          if (!files.length || files.length > 10) throw new Error("Provide between 1 and 10 files.");
+          const seenPaths = new Set();
+          let totalBytes = 0;
+          for (const file of files) {
+            const path = String(file.path || "").trim();
+            if (!isValidPath(path)) throw new Error("Invalid repository path: " + path);
+            if (seenPaths.has(path)) throw new Error("Duplicate file path in one push: " + path);
+            seenPaths.add(path);
+            totalBytes += new TextEncoder().encode(String(file.content ?? "")).length;
+          }
+          if (totalBytes > 500000) throw new Error("Combined file contents exceed the 500 KB per-action limit.");
+
+          const results = [];
+          for (const file of files) {
+            const path = String(file.path).trim();
+            const content = String(file.content ?? "");
+            const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+            const contentsUrl = githubPath(owner, repo, "/contents/" + encodedPath);
+            let existingSha = null;
+            try {
+              const current = await githubPluginRequest(contentsUrl + "?ref=" + encodeURIComponent(branch));
+              if (current && current.type === "file") existingSha = current.sha || null;
+            } catch (error) {
+              if (!String(error.message || error).includes("HTTP 404")) throw error;
+            }
+            const commitMessage = String(args.message || (existingSha ? "chore: update " : "chore: add ") + path);
+            try {
+              const saved = await githubPluginRequest(contentsUrl, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  message: commitMessage,
+                  content: toBase64(content),
+                  branch,
+                  ...(existingSha ? { sha: existingSha } : {})
+                })
+              });
+              results.push({ path, branch, url: saved.content && saved.content.html_url, sha: saved.commit && saved.commit.sha });
+            } catch (error) {
+              return { branch, committedFiles: results.length, results, failedPath: path, error: String(error.message || error), partial: results.length > 0 };
+            }
+          }
+          return { branch, committedFiles: results.length, results, partial: false };
         }
         if (toolName === "create_issue") {
           const title = String(args.title || "").trim();
@@ -2015,7 +2089,8 @@
           state.pluginApprovalResolve = resolve;
           if (state.pluginApprovalTimer) clearTimeout(state.pluginApprovalTimer);
           state.pluginApprovalTimer = setTimeout(() => resolvePluginApproval(false), 60000);
-          $("pluginApprovalTitle").textContent = "Approve " + (tool.title || tool.name || "plugin action");
+          const directMainPush = plugin.localGitHub && tool.name === "push_files" && String(args.branch || "") === "main";
+          $("pluginApprovalTitle").textContent = directMainPush ? "Approve direct push to main" : "Approve " + (tool.title || tool.name || "plugin action");
           $("pluginApprovalDescription").textContent =
             (plugin.name || plugin.id) + " wants to run " + (tool.name || "a tool") + ". Review the details before allowing it.";
           let formatted = "";
