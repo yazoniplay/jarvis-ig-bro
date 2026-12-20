@@ -1414,14 +1414,41 @@
         },
 
         async callAI(messages, onToken = () => {}, onResetStream = () => {}) {
-          const rules = state.skills.filter((s) => s.enabled).map((s) => "- " + s.rule).join("\n");
+          const latestPrompt = String(messages[messages.length - 1]?.text || "");
+          const enabledSkills = state.skills.filter((skill) => skill.enabled);
+          const builtInRules = enabledSkills.filter((skill) => !skill.agentSkill).map((skill) => "- " + skill.rule);
+          const importedSkills = enabledSkills.filter((skill) => skill.agentSkill);
+          const promptTokens = Array.from(new Set(latestPrompt.toLowerCase().match(/[a-z0-9-]{4,}/g) || []));
+          const selectedAgentSkills = importedSkills.map((skill) => {
+            const haystack = (skill.name + " " + (skill.description || "")).toLowerCase();
+            const exactName = latestPrompt.toLowerCase().includes(skill.name.replace(/-/g, " "));
+            const hits = promptTokens.filter((token) => haystack.includes(token)).length;
+            return { skill, score: exactName ? 100 : hits };
+          }).filter((item) => item.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3);
+          const skillMetadata = importedSkills.map((skill) => "- " + skill.name + ": " + skill.description).join("\n");
+          const skillInstructions = selectedAgentSkills.map(({ skill }) => {
+            const references = Object.entries(skill.resources || {})
+              .filter(([path]) => /(^|\/)(references?|docs?)(\/|$)/i.test(path) || /\.md$/i.test(path))
+              .slice(0, 3);
+            let budget = 18000;
+            const resourceText = references.map(([path, content]) => {
+              const excerpt = String(content || "").slice(0, Math.min(8000, budget));
+              budget -= excerpt.length;
+              return budget >= 0 ? "\n#### " + path + "\n" + excerpt : "";
+            }).join("");
+            return "\n### Imported Agent Skill: " + skill.name + "\n" + skill.rule + resourceText;
+          }).join("\n");
+          const rules = [
+            ...builtInRules,
+            skillMetadata ? "Available Agent Skills:\n" + skillMetadata : "",
+            skillInstructions ? "Use these relevant imported skill instructions:\n" + skillInstructions : ""
+          ].filter(Boolean).join("\n");
           const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort) ? state.config.reasoningEffort : "medium";
           const effortInstruction = effort === "low"
             ? "Keep the answer concise and use the minimum reasoning needed."
             : effort === "high"
               ? "Check important assumptions, edge cases, and correctness before answering."
               : "Use balanced reasoning: be accurate without unnecessary analysis.";
-          const latestPrompt = String(messages[messages.length - 1]?.text || "");
           const mentionsIntegration = /\b(canva|github|slack|notion|google\s+drive|figma|linear|atlassian|supabase|vercel|sentry|stripe|airtable|asana|cloudflare|mcp|plugin)\b/i.test(latestPrompt);
           const requestsAction = /\b(search|find|read|open|list|create|update|edit|send|post|upload|download|deploy|check|inspect|connect|disconnect|comment|issue|pull request|repository|repo|design|page|message|file)\b/i.test(latestPrompt);
           const pluginToolset = mentionsIntegration && requestsAction
@@ -2981,6 +3008,18 @@
         refreshPlugins();
       };
 
+      $("btnImportSkill").onclick = () => $("skillImportInput").click();
+      $("btnImportSkillFolder").onclick = () => $("skillFolderInput").click();
+      $("skillImportInput").onchange = async (event) => {
+        try { await importAgentSkills(event.target.files); }
+        catch (error) { toast(error.message || String(error), "err"); }
+        finally { event.target.value = ""; }
+      };
+      $("skillFolderInput").onchange = async (event) => {
+        try { await importAgentSkills(event.target.files); }
+        catch (error) { toast(error.message || String(error), "err"); }
+        finally { event.target.value = ""; }
+      };
       $("btnAddSkill").onclick = () => { $("skName").value = ""; $("skRule").value = ""; $("skillDialog").showModal(); };
       $("btnCancelSkill").onclick = () => $("skillDialog").close();
       $("btnSaveSkill").onclick = () => {
@@ -2998,7 +3037,8 @@
       document.addEventListener("keydown", (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
           e.preventDefault();
-          startNewChat();
+          if (!$("pluginsDialog").hidden) $("pluginSearch").focus();
+          else startNewChat();
         } else if (e.key === "Escape") {
           if (!$("pluginsDialog").hidden) closePluginsMarketplace();
           else closeMobileDrawer();
