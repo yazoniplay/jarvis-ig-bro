@@ -177,9 +177,16 @@
     .dot-pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .dot-pill.ok { color: var(--text-2); }
 
-    .mobile-bar { display: none; padding: 6px 12px; gap: 6px; border-bottom: 1px solid var(--line); background: var(--rail); flex-shrink: 0; }
-    .mobile-bar button { flex: 1; padding: 7px; font-size: 12.5px; }
-    .mobile-bar button.active { background: var(--surface-2); color: var(--text); border-color: var(--line-hi); font-weight: 650; }
+    .mobile-bar { display: none; }
+    .mobile-bar button {
+      flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 4px; padding: 6px 8px; border: 1px solid transparent;
+      border-radius: 15px; background: transparent; color: var(--muted); font-size: 10.5px;
+      font-weight: 600;
+    }
+    .mobile-bar button svg { width: 18px; height: 18px; }
+    .mobile-bar button.active { background: var(--surface-2); color: var(--text); border-color: transparent; }
+
 
     /* Split Panes */
     .panes {
@@ -312,6 +319,12 @@
     }
     .composer-bar { display: flex; align-items: center; gap: 6px; }
     .composer-meta { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .effort-select {
+      margin-left: auto; appearance: none; border: 1px solid var(--line); border-radius: 999px;
+      padding: 5px 10px; background: var(--bg); color: var(--text-2); font-size: 11.5px;
+      font-weight: 600; cursor: pointer; min-width: 90px;
+    }
+    .effort-select:hover { border-color: var(--line-hi); color: var(--text); }
     .send-btn {
       margin-left: auto; width: 32px; height: 32px; border-radius: 10px; padding: 0;
       background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
@@ -404,7 +417,16 @@
       }
       aside.open { transform: translateX(0); pointer-events: auto; }
       .backdrop.open { display: block; }
-      .mobile-bar { display: flex; }
+      .mobile-bar {
+        display: flex; position: fixed; z-index: 30; left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+        width: min(360px, calc(100vw - 28px)); padding: 5px; gap: 4px;
+        border: 1px solid var(--line-hi); border-radius: 22px;
+        background: rgba(21, 24, 32, 0.92); backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px); box-shadow: 0 12px 36px rgba(0,0,0,.42);
+      }
+      .composer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+      .canvas-ftr { margin-bottom: 82px; }
       .panes, .panes.no-canvas { grid-template-columns: 1fr; }
       .panes.no-canvas .canvas-col { opacity: 1; pointer-events: auto; }
       .workspace[data-view="chat"] .canvas-col { display: none; }
@@ -491,10 +513,20 @@
         </div>
       </header>
 
-      <div class="mobile-bar">
-        <button id="mChat" class="active">Chat</button>
-        <button id="mCanvas">Artifacts</button>
-      </div>
+      <nav class="mobile-bar" aria-label="Main navigation">
+        <button id="mChat" class="active" type="button" aria-label="Chat">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.1A7.5 7.5 0 1 1 20 11.5Z"/></svg>
+          <span>Chat</span>
+        </button>
+        <button id="mCode" type="button" aria-label="Code">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>
+          <span>Code</span>
+        </button>
+        <button id="mArtifacts" type="button" aria-label="Artifacts">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span>Artifacts</span>
+        </button>
+      </nav>
 
       <div id="panes" class="panes">
         <section class="chat-col" aria-label="Conversation">
@@ -508,6 +540,11 @@
                 <textarea id="promptInput" rows="1" placeholder="Message Studio, build a UI, or commit to owner/repo at file.html on branch ai/update" aria-label="Prompt input"></textarea>
                 <div class="composer-bar">
                   <span id="composerMeta" class="composer-meta">0 skills active</span>
+                  <select id="reasoningSelect" class="effort-select" aria-label="Reasoning effort">
+                    <option value="low">Low effort</option>
+                    <option value="medium" selected>Medium effort</option>
+                    <option value="high">High effort</option>
+                  </select>
                   <button id="btnSend" class="send-btn" aria-label="Send message" title="Send message">
                     <svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                   </button>
@@ -578,6 +615,17 @@
         <input id="aiKey" type="password" placeholder="sk-..." autocomplete="off" />
       </div>
     </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="groqModel">Groq fallback model</label>
+        <input id="groqModel" placeholder="openai/gpt-oss-120b" />
+      </div>
+      <div class="field">
+        <label for="groqKey">Groq fallback API key</label>
+        <input id="groqKey" type="password" placeholder="gsk_..." autocomplete="off" />
+      </div>
+    </div>
+    <p class="sub" style="margin-top:-5px;">Groq is tried automatically when the primary AI endpoint fails. You can also use Groq on its own.</p>
     <div class="field">
       <label for="corsProxy">Optional CORS Proxy Prefix</label>
       <input id="corsProxy" placeholder="Leave blank for direct fetch" />
@@ -713,6 +761,9 @@
         isThinking: false
       };
       state.activeChatId = state.chats[0].id;
+      state.config.reasoningEffort = ["low", "medium", "high"].includes(state.config.reasoningEffort)
+        ? state.config.reasoningEffort : "medium";
+      $("reasoningSelect").value = state.config.reasoningEffort;
 
       const store = {
         get chat() { return state.chats.find((c) => c.id === state.activeChatId) || state.chats[0]; },
@@ -833,7 +884,7 @@
             ".card{background:#101217;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px}" +
             ".card small{color:#8b95a5;font-size:11.5px}.card b{display:block;font-size:20px;margin-top:4px}</style></head>" +
             "<body><div class='app'><div class='top'><span class='badge'>Local Preview</span><span style='color:#8b95a5;font-size:12px;'>No AI Key Required</span></div>" +
-            "<h1>" + safeTitle + "</h1><p>Add an OpenAI-compatible API key in <strong>Tokens</strong> for live model-generated apps and multi-turn edits.</p>" +
+            "<h1>" + safeTitle + "</h1><p>Add a primary API key or a Groq fallback in <strong>Tokens</strong> for live model-generated apps and multi-turn edits.</p>" +
             "<div class='grid'><div class='card'><small>Mode</small><b>" + esc($("modeSelect").value) + "</b></div>" +
             "<div class='card'><small>Active Skills</small><b>" + state.skills.filter((s) => s.enabled).length + "</b></div>" +
             "<div class='card'><small>Status</small><b style='color:#10b981'>Ready</b></div></div></div></body></html>";
@@ -857,30 +908,81 @@
 
         async callAI(messages) {
           const rules = state.skills.filter((s) => s.enabled).map((s) => "- " + s.rule).join("\n");
+          const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort)
+            ? state.config.reasoningEffort : "medium";
+          const effortInstruction = effort === "low"
+            ? "Keep the work concise and optimize for speed while still checking the important details."
+            : effort === "high"
+              ? "Spend extra effort checking edge cases, consistency, and implementation details before answering."
+              : "Use a balanced amount of analysis, checking, and response speed.";
           const sys = "You are a senior engineer & UI designer inside Workspace Studio.\nFollow these active skills:\n" + rules +
+            "\nReasoning preference (" + effort + "): " + effortInstruction +
+            "\nWork through complex tasks as needed, but return only the useful final answer and never expose private reasoning." +
             "\nWhen creating or updating UI, return a complete single-file document inside a " + FENCE + "html code block." +
             "\nWhen asked to commit, emit a " + FENCE + "json github_commit block with owner, repo, branch (feat/, fix/, or ai/ only), path, and message.";
-          const res = await this.request(state.config.aiUrl || DEFAULT_AI_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + state.config.aiKey
-            },
-            body: JSON.stringify({
+          const thread = [{ role: "system", content: sys },
+            ...messages.slice(-10).map((m) => ({ role: m.role, content: m.text }))];
+          const providers = [];
+          if (state.config.aiKey) {
+            providers.push({
+              name: "Primary",
+              url: state.config.aiUrl || DEFAULT_AI_URL,
+              key: state.config.aiKey,
               model: state.config.aiModel || "gpt-4o-mini",
-              messages: [{ role: "system", content: sys }, ...messages.slice(-10).map((m) => ({ role: m.role, content: m.text }))]
-            })
-          });
-          if (!res.ok) {
-            const errTxt = await res.text().catch(() => "");
-            throw new Error("AI API HTTP " + res.status + (errTxt ? ": " + errTxt.slice(0, 180) : ""));
+              groq: false
+            });
           }
-          const data = await res.json();
-          const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-          if (!content) throw new Error("AI API returned an empty response.");
-          return content;
-        },
+          if (state.config.groqKey) {
+            providers.push({
+              name: "Groq",
+              url: "https://api.groq.com/openai/v1/chat/completions",
+              key: state.config.groqKey,
+              model: state.config.groqModel || "openai/gpt-oss-120b",
+              groq: true
+            });
+          }
+          if (!providers.length) throw new Error("Add a primary AI key or a Groq key in Tokens.");
 
+          let lastError = null;
+          for (let i = 0; i < providers.length; i++) {
+            const provider = providers[i];
+            try {
+              const nativeEffort = provider.groq
+                ? /openai\/gpt-oss-(20b|120b)|qwen3(\.8)?-27b|muse-spark-open/i.test(provider.model)
+                : /(^|\/)(o[1-9](-|$)|gpt-5(-|$)|gpt-oss(-|$))/i.test(provider.model);
+              const payload = {
+                model: provider.model,
+                messages: thread,
+                ...(nativeEffort ? { reasoning_effort: effort } : {}),
+                ...(provider.groq ? { include_reasoning: false } : {})
+              };
+              const res = await this.request(provider.url, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + provider.key
+                },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) {
+                const errTxt = await res.text().catch(() => "");
+                throw new Error(provider.name + " API HTTP " + res.status + (errTxt ? ": " + errTxt.slice(0, 180) : ""));
+              }
+              const data = await res.json();
+              const content = data && data.choices && data.choices[0] &&
+                data.choices[0].message && data.choices[0].message.content;
+              if (!content) throw new Error(provider.name + " API returned an empty response.");
+              return { content, provider: provider.name };
+            } catch (err) {
+              lastError = err;
+              if (i < providers.length - 1) {
+                ui.setStatus("Primary unavailable · switching to Groq");
+                console.warn("Primary AI request failed; trying Groq fallback.", err);
+              }
+            }
+          }
+          throw new Error(lastError ? lastError.message : "All configured AI providers failed.");
+        },
         async commitArtifact(spec, content) {
           const token = (state.config.ghToken || "").trim();
           if (!token) throw new Error("Add your GitHub PAT in Tokens first.");
@@ -953,14 +1055,18 @@
 
         renderStatusPills() {
           const hasGh = Boolean(state.config.ghToken);
-          const hasAi = Boolean(state.config.aiKey);
+          const hasPrimary = Boolean(state.config.aiKey);
+          const hasGroq = Boolean(state.config.groqKey);
+          const hasAi = hasPrimary || hasGroq;
           $("ghPill").classList.toggle("ok", hasGh);
           $("ghText").textContent = hasGh ? "PAT connected" : "No PAT";
-          $("accModel").textContent = hasAi ? (state.config.aiModel || "gpt-4o-mini") : "Local simulation";
+          $("accModel").textContent = hasPrimary
+            ? (state.config.aiModel || "gpt-4o-mini")
+            : hasGroq ? "Groq · " + (state.config.groqModel || "openai/gpt-oss-120b") : "Local simulation";
           $("accGh").textContent = hasGh ? "GitHub PAT active" : "No GitHub PAT set";
           const on = state.skills.filter((s) => s.enabled).length;
           $("skillBadge").textContent = on + "/" + state.skills.length;
-          $("composerMeta").textContent = on + " skills active · " + (hasAi ? "Live AI" : "Local mode");
+          $("composerMeta").textContent = on + " skills active · " + (hasPrimary ? "Live AI" : hasGroq ? "Groq ready" : "Local mode");
           $("hdrChatTitle").textContent = store.chat.title;
         },
 
@@ -1094,6 +1200,12 @@
             $(id).classList.toggle("active", active);
             $(id).setAttribute("aria-selected", String(active));
           }
+          if (isMobile()) {
+            const canvasVisible = $("main").dataset.view === "canvas";
+            $("mChat").classList.toggle("active", !canvasVisible);
+            $("mCode").classList.toggle("active", canvasVisible && state.activeTab === "code");
+            $("mArtifacts").classList.toggle("active", canvasVisible && state.activeTab !== "code");
+          }
           for (const [id, vp] of [["vpDesktop", "desktop"], ["vpTablet", "tablet"], ["vpMobile", "mobile"]]) {
             $(id).classList.toggle("active", state.viewport === vp);
           }
@@ -1140,9 +1252,14 @@
 
       /* 6. Actions / Controller */
       function setMobileView(view) {
-        $("main").dataset.view = view;
-        $("mChat").classList.toggle("active", view === "chat");
-        $("mCanvas").classList.toggle("active", view === "canvas");
+        const isChat = view === "chat";
+        $("main").dataset.view = isChat ? "chat" : "canvas";
+        if (view === "code") state.activeTab = "code";
+        else if (view === "artifacts") state.activeTab = "preview";
+        $("mChat").classList.toggle("active", isChat);
+        $("mCode").classList.toggle("active", !isChat && state.activeTab === "code");
+        $("mArtifacts").classList.toggle("active", !isChat && state.activeTab !== "code");
+        if (!isChat) ui.renderCanvas();
       }
 
       function closeMobileDrawer() {
@@ -1201,9 +1318,10 @@
         try {
           let reply = "";
           let html = null;
+          let aiProvider = "";
           let commit = parse.commit(prompt);
 
-          if (!state.config.aiKey) {
+          if (!state.config.aiKey && !state.config.groqKey) {
             await new Promise((r) => setTimeout(r, 420));
             if (commit) {
               reply = commit.requestedProtected
@@ -1214,7 +1332,9 @@
               html = parse.localArtifact(prompt);
             }
           } else {
-            reply = await net.callAI(chat.messages);
+            const completion = await net.callAI(chat.messages);
+            reply = completion.content;
+            aiProvider = completion.provider;
             html = parse.extractHtml(reply);
             const replyCommit = parse.commit(reply);
             if (replyCommit) commit = replyCommit;
@@ -1242,7 +1362,7 @@
           store.saveChats();
           ui.renderChat();
           ui.renderCanvas();
-          ui.setStatus(html ? "Artifact updated" : "Ready");
+          ui.setStatus(aiProvider === "Groq" ? "Groq response ready" : html ? "Artifact updated" : "Ready");
         } catch (err) {
           chat.messages.push({ id: uid("m"), role: "assistant", text: err.message, isError: true });
           state.isThinking = false;
@@ -1330,7 +1450,8 @@
         $("panes").classList.toggle("no-canvas", !state.canvasOpen);
       };
       $("mChat").onclick = () => setMobileView("chat");
-      $("mCanvas").onclick = () => setMobileView("canvas");
+      $("mCode").onclick = () => setMobileView("code");
+      $("mArtifacts").onclick = () => setMobileView("artifacts");
 
       $("chatList").onclick = (e) => {
         const item = e.target.closest(".chat-item");
@@ -1390,7 +1511,7 @@
           store.chat.activeArtifactIdx = Number(artBtn.dataset.openArt);
           state.activeTab = "preview";
           if (!state.canvasOpen && !isMobile()) { state.canvasOpen = true; $("panes").classList.remove("no-canvas"); }
-          if (isMobile()) setMobileView("canvas");
+          if (isMobile()) setMobileView("artifacts");
           ui.renderCanvas();
           return;
         }
@@ -1408,7 +1529,7 @@
           store.chat.artifacts.push({ id: uid("art"), title: "Snippet Preview", code, createdAt: Date.now() });
           store.chat.activeArtifactIdx = store.chat.artifacts.length - 1;
           state.activeTab = "preview";
-          if (isMobile()) setMobileView("canvas");
+          if (isMobile()) setMobileView("artifacts");
           ui.renderCanvas();
           return;
         }
@@ -1439,6 +1560,11 @@
         }
       };
 
+      $("reasoningSelect").onchange = (e) => {
+        state.config.reasoningEffort = ["low", "medium", "high"].includes(e.target.value) ? e.target.value : "medium";
+        store.saveConfig();
+        ui.setStatus("Reasoning effort · " + state.config.reasoningEffort);
+      };
       $("promptInput").oninput = autoResizePrompt;
       $("promptInput").onkeydown = (e) => {
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); }
@@ -1471,6 +1597,8 @@
         $("aiUrl").value = state.config.aiUrl || DEFAULT_AI_URL;
         $("aiModel").value = state.config.aiModel || "gpt-4o-mini";
         $("aiKey").value = state.config.aiKey || "";
+        $("groqModel").value = state.config.groqModel || "openai/gpt-oss-120b";
+        $("groqKey").value = state.config.groqKey || "";
         $("corsProxy").value = state.config.corsProxy || "";
         $("settingsDialog").showModal();
       }
@@ -1478,10 +1606,15 @@
       $("btnRailSettings").onclick = openSettings;
       $("btnCancelSettings").onclick = () => $("settingsDialog").close();
       $("btnClearTokens").onclick = () => {
-        state.config = {};
+        state.config = { reasoningEffort: $("reasoningSelect").value };
         store.saveConfig();
         $("ghToken").value = "";
+        $("aiUrl").value = DEFAULT_AI_URL;
+        $("aiModel").value = "gpt-4o-mini";
         $("aiKey").value = "";
+        $("groqModel").value = "openai/gpt-oss-120b";
+        $("groqKey").value = "";
+        $("corsProxy").value = "";
         ui.renderStatusPills();
         toast("Tokens cleared");
       };
@@ -1491,6 +1624,9 @@
           aiUrl: $("aiUrl").value.trim() || DEFAULT_AI_URL,
           aiModel: $("aiModel").value.trim() || "gpt-4o-mini",
           aiKey: $("aiKey").value.trim(),
+          groqModel: $("groqModel").value.trim() || "openai/gpt-oss-120b",
+          groqKey: $("groqKey").value.trim(),
+          reasoningEffort: $("reasoningSelect").value,
           corsProxy: $("corsProxy").value.trim()
         };
         store.saveConfig();
