@@ -763,6 +763,7 @@
 
           <div class="composer">
             <div class="composer-inner">
+              <span id="skillBadge" hidden aria-hidden="true">0/0</span>
               <div class="composer-box">
                 <textarea id="promptInput" rows="1" placeholder="Message JARVIS…" aria-label="Prompt input"></textarea>
                 <div class="composer-bar">
@@ -2062,7 +2063,8 @@
           const remoteGitHubConnected = state.plugins.some((plugin) => plugin.id === "github" && plugin.connected === true);
           const connectedPlugins = state.plugins.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length +
             (state.config.ghToken && !remoteGitHubConnected && isPluginEnabled("github") ? 1 : 0);
-          $("skillBadge").textContent = on + "/" + state.skills.length;
+          const skillBadge = $("skillBadge");
+          if (skillBadge) skillBadge.textContent = on + "/" + state.skills.length;
           $("composerMeta").textContent = on + " skills · " + connectedPlugins + " plugins · " + (hasPrimary ? "Live AI" : hasGroq ? "Groq ready" : "Local mode");
           $("hdrChatTitle").textContent = store.chat.title;
         },
