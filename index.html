@@ -1328,6 +1328,217 @@
         ui.setStatus("Reasoning preference · " + effort);
       }
 
+      function pluginSlug(value) {
+        return String(value || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48) || "custom";
+      }
+
+      function gatewayUrl() {
+        return String(state.config.pluginGatewayUrl || "").trim().replace(/\/+$/, "");
+      }
+
+      function getPluginById(id) {
+        return state.plugins.find((plugin) => plugin.id === id) || null;
+      }
+
+      function isPluginEnabled(id) {
+        return !(state.config.disabledPlugins || []).includes(id);
+      }
+
+      function renderPlugins() {
+        const gatewayReady = Boolean(gatewayUrl());
+        const query = String(state.pluginSearch || "").trim().toLowerCase();
+        const live = Array.isArray(state.plugins) ? state.plugins : [];
+        const catalog = [...PLUGIN_CATALOG];
+        live.forEach((plugin) => {
+          if (plugin && plugin.id && !catalog.some((item) => item.id === plugin.id)) {
+            catalog.push({
+              id: plugin.id,
+              name: plugin.name || plugin.id,
+              category: plugin.category || "Custom",
+              description: plugin.description || "Custom MCP integration."
+            });
+          }
+        });
+        const rows = catalog.filter((plugin) =>
+          !query || [plugin.name, plugin.category, plugin.description].join(" ").toLowerCase().includes(query)
+        );
+        $("pluginList").innerHTML = rows.map((item) => {
+          const remote = getPluginById(item.id);
+          const connected = Boolean(remote && remote.connected === true);
+          const enabled = isPluginEnabled(item.id);
+          const toolCount = remote && Array.isArray(remote.tools) ? remote.tools.length : 0;
+          const status = connected ? (enabled ? "Connected" : "Paused") : (gatewayReady ? "Not connected" : "Gateway needed");
+          const statusClass = connected && enabled ? "connected" : "";
+          const action = connected
+            ? '<button class="xs ghost" data-plugin-action="disconnect" data-plugin-id="' + esc(item.id) + '">Disconnect</button>'
+            : '<button class="xs" data-plugin-action="connect" data-plugin-id="' + esc(item.id) + '"' + (!gatewayReady ? ' data-needs-gateway="true"' : "") + '>Connect</button>';
+          const enable = connected
+            ? '<button class="xs ghost" data-plugin-action="' + (enabled ? "disable" : "enable") + '" data-plugin-id="' + esc(item.id) + '">' + (enabled ? "Pause" : "Enable") + '</button>'
+            : "";
+          const note = item.id === "github" && state.config.ghToken
+            ? '<div class="plugin-card-note">GitHub PAT is saved for guarded file commits.</div>'
+            : "";
+          return '<article class="plugin-card" data-plugin-id="' + esc(item.id) + '">' +
+            '<div class="plugin-card-top"><div class="plugin-avatar">' + esc(item.name.slice(0,1).toUpperCase()) + '</div>' +
+            '<div class="plugin-card-title"><strong>' + esc(item.name) + '</strong><span>' + esc(item.category) + '</span></div>' +
+            '<span class="plugin-status ' + statusClass + '">' + esc(status) + '</span></div>' +
+            '<p>' + esc(item.description) + '</p>' +
+            '<div class="plugin-card-bottom"><span>' + (connected ? toolCount + (toolCount === 1 ? " tool" : " tools") : "MCP connector") + '</span>' +
+            '<div class="plugin-card-actions">' + enable + action + '</div></div>' + note +
+            '</article>';
+        }).join("") || '<div class="plugin-empty">No plugins match your search.</div>';
+        const connectedCount = live.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length;
+        $("pluginBadge").textContent = String(connectedCount);
+        $("pluginGatewayStatus").textContent = !gatewayReady
+          ? "Gateway not configured · open Gateway settings"
+          : state.pluginLoading ? "Refreshing connections…" : connectedCount + " connected";
+      }
+
+      async function pluginGatewayRequest(path, options = {}) {
+        const base = gatewayUrl();
+        if (!base) throw new Error("Configure a Plugin Gateway URL in Tokens first.");
+        const headers = { Accept: "application/json", ...(options.headers || {}) };
+        const sessionToken = sessionStorage.getItem(PLUGIN_SESSION_TOKEN) || "";
+        if (sessionToken) headers.Authorization = "Bearer " + sessionToken;
+        if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+        const res = await net.request(base + path, { ...options, headers });
+        const raw = await res.text().catch(() => "");
+        let data = {};
+        if (raw) {
+          try { data = JSON.parse(raw); }
+          catch { data = { message: raw.slice(0, 300) }; }
+        }
+        if (!res.ok) {
+          throw new Error("Plugin gateway HTTP " + res.status + (data.message ? ": " + data.message : ""));
+        }
+        return data;
+      }
+
+      async function refreshPlugins() {
+        if (!gatewayUrl()) {
+          state.plugins = [];
+          renderPlugins();
+          return;
+        }
+        state.pluginLoading = true;
+        renderPlugins();
+        try {
+          const data = await pluginGatewayRequest("/v1/plugins", { method: "GET" });
+          state.plugins = Array.isArray(data.plugins) ? data.plugins : Array.isArray(data) ? data : [];
+          renderPlugins();
+          ui.setStatus(state.plugins.filter((plugin) => plugin.connected).length + " plugins connected");
+        } catch (err) {
+          state.plugins = [];
+          renderPlugins();
+          $("pluginGatewayStatus").textContent = "Gateway unavailable · " + err.message;
+          toast(err.message, "err");
+        } finally {
+          state.pluginLoading = false;
+          renderPlugins();
+        }
+      }
+
+      async function connectPlugin(pluginId, popup) {
+        try {
+          const data = await pluginGatewayRequest("/v1/plugins/" + encodeURIComponent(pluginId) + "/connect", {
+            method: "POST",
+            body: JSON.stringify({})
+          });
+          const authorizationUrl = data.authorizationUrl || data.authorization_url || data.url || "";
+          if (authorizationUrl) {
+            if (popup && !popup.closed) popup.location.href = authorizationUrl;
+            else window.location.href = authorizationUrl;
+            toast("Finish authorization in the opened window.");
+          } else if (data.connected === true) {
+            if (popup && !popup.closed) popup.close();
+            toast(pluginId + " connected.", "ok");
+            await refreshPlugins();
+          } else {
+            if (popup && !popup.closed) popup.close();
+            toast("Gateway did not return an authorization URL or connected state.", "err");
+          }
+        } catch (err) {
+          if (popup && !popup.closed) popup.close();
+          toast(err.message, "err");
+        }
+      }
+
+      async function disconnectPlugin(pluginId) {
+        try {
+          await pluginGatewayRequest("/v1/plugins/" + encodeURIComponent(pluginId) + "/disconnect", {
+            method: "POST",
+            body: JSON.stringify({})
+          });
+          toast("Plugin disconnected.");
+          await refreshPlugins();
+        } catch (err) {
+          toast(err.message, "err");
+        }
+      }
+
+      function buildPluginToolset() {
+        const tools = [];
+        const map = new Map();
+        const disabled = new Set(state.config.disabledPlugins || []);
+        for (const plugin of state.plugins) {
+          if (!plugin || plugin.connected !== true || disabled.has(plugin.id) || !Array.isArray(plugin.tools)) continue;
+          for (const tool of plugin.tools) {
+            if (!tool || !tool.name) continue;
+            const functionName = ("plugin_" + pluginSlug(plugin.id) + "_" + pluginSlug(tool.name)).slice(0, 64);
+            const schema = tool.inputSchema || tool.input_schema || { type: "object", properties: {} };
+            tools.push({
+              type: "function",
+              function: {
+                name: functionName,
+                description: String(tool.description || ("Use " + (plugin.name || plugin.id) + " to " + tool.name)).slice(0, 900),
+                parameters: schema
+              }
+            });
+            map.set(functionName, { plugin, tool });
+          }
+        }
+        return { tools: tools.slice(0, 80), map };
+      }
+
+      function requestPluginApproval(plugin, tool, args) {
+        return new Promise((resolve) => {
+          state.pluginApprovalResolve = resolve;
+          $("pluginApprovalTitle").textContent = "Approve " + (tool.title || tool.name || "plugin action");
+          $("pluginApprovalDescription").textContent =
+            (plugin.name || plugin.id) + " wants to run " + (tool.name || "a tool") + ". Review the details before allowing it.";
+          let formatted = "";
+          try { formatted = JSON.stringify(args || {}, null, 2); }
+          catch { formatted = String(args); }
+          $("pluginApprovalArgs").textContent = formatted.slice(0, 12000);
+          $("btnApprovePluginAction").disabled = false;
+          $("pluginApprovalDialog").showModal();
+        });
+      }
+
+      function resolvePluginApproval(approved) {
+        const resolve = state.pluginApprovalResolve;
+        state.pluginApprovalResolve = null;
+        if ($("pluginApprovalDialog").open) $("pluginApprovalDialog").close();
+        if (resolve) resolve(Boolean(approved));
+      }
+
+      async function executePluginTool(plugin, tool, args) {
+        const approved = await requestPluginApproval(plugin, tool, args);
+        if (!approved) return "The user denied this plugin action. Do not retry it.";
+        const data = await pluginGatewayRequest("/v1/tools/call", {
+          method: "POST",
+          body: JSON.stringify({ pluginId: plugin.id, toolName: tool.name, arguments: args || {} })
+        });
+        let result;
+        if (data && Object.prototype.hasOwnProperty.call(data, "content")) result = data.content;
+        else if (data && Object.prototype.hasOwnProperty.call(data, "result")) result = data.result;
+        else result = data;
+        let output = "";
+        try { output = typeof result === "string" ? result : JSON.stringify(result); }
+        catch { output = String(result); }
+        return output.slice(0, 18000);
+      }
+
       /* 5. Rendering */
       const ui = {
         setStatus(msg) { $("statusMsg").textContent = msg || "Ready"; },
@@ -1519,6 +1730,7 @@
           this.renderChatList();
           this.renderChips();
           this.renderSkills();
+          renderPlugins();
           this.renderChat();
           this.renderCanvas();
         }
