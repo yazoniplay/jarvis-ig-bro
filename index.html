@@ -591,29 +591,69 @@
       .effort-trigger { padding:0 8px; gap:5px; }
       .mobile-bar { width:calc(100vw - 24px); }
     }
-    .rail-seg { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .rail-seg button { min-width:0; padding:6px 3px; font-size:11.5px; }
-    .plugin-intro { padding:13px 13px 3px; }
-    .plugin-intro-title { font-size:13px; font-weight:650; color:var(--text); }
-    .plugin-intro p { margin:5px 0 7px; color:var(--muted); font-size:11px; line-height:1.45; }
-    .plugin-gateway-status { color:var(--muted); font-size:10.5px; line-height:1.35; padding:0 2px; overflow-wrap:anywhere; }
-    .plugin-card { padding:10px; border:1px solid var(--line); border-radius:12px; background:#1b1b1b; display:flex; flex-direction:column; gap:7px; margin-bottom:5px; }
-    .plugin-card-top { display:flex; align-items:center; gap:8px; min-width:0; }
-    .plugin-avatar { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:#303030; color:#f0f0f0; font-size:12px; font-weight:700; }
-    .plugin-card-title { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
-    .plugin-card-title strong { font-size:12px; color:var(--text); }
-    .plugin-card-title span { font-size:10px; color:var(--muted); }
-    .plugin-status { flex:0 0 auto; border:1px solid var(--line); padding:3px 6px; border-radius:999px; font-size:9px; color:var(--muted); }
+    .rail-seg { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .rail-seg button { min-width:0; padding:7px 8px; font-size:11.5px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    .rail-seg button .ico { width:14px; height:14px; }
+    .plugin-gateway-status { color:var(--muted); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .plugins-dialog { width:min(1040px,calc(100vw - 36px)); max-width:none; max-height:min(850px,calc(100dvh - 42px)); margin:auto; padding:0; overflow:hidden; color:var(--text); background:#151515; border:1px solid rgba(255,255,255,.11); border-radius:22px; box-shadow:0 30px 100px rgba(0,0,0,.68); }
+    .plugins-dialog::backdrop { background:rgba(0,0,0,.66); backdrop-filter:blur(7px); }
+    .plugins-shell { display:flex; flex-direction:column; max-height:min(850px,calc(100dvh - 42px)); min-height:420px; }
+    .plugins-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:26px 28px 20px; border-bottom:1px solid rgba(255,255,255,.07); }
+    .plugins-eyebrow { color:#888; font-size:10px; font-weight:700; letter-spacing:.14em; }
+    .plugins-heading h2 { margin:6px 0 5px; font-size:24px; font-weight:650; letter-spacing:-.04em; }
+    .plugins-heading p { margin:0; color:#929292; font-size:13px; line-height:1.5; }
+    .plugins-close { flex:0 0 36px; width:36px; height:36px; border:1px solid rgba(255,255,255,.09); border-radius:11px; }
+    .plugins-toolbar { display:flex; align-items:center; gap:12px; padding:16px 28px 12px; flex-wrap:wrap; }
+    .plugins-search-wrap { display:flex; align-items:center; gap:9px; flex:1 1 270px; min-width:220px; height:40px; padding:0 11px; border:1px solid rgba(255,255,255,.1); border-radius:11px; background:#1c1c1c; color:#858585; }
+    .plugins-search-wrap .ico { width:16px; height:16px; flex:0 0 auto; }
+    .plugins-search-wrap input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#eee; font-size:12px; }
+    .plugins-search-wrap kbd { flex:0 0 auto; padding:3px 5px; border:1px solid rgba(255,255,255,.09); border-radius:5px; color:#777; font-size:10px; }
+    .plugins-toolbar-actions { display:flex; align-items:center; gap:7px; margin-left:auto; }
+    .plugin-icon-action,.plugin-secondary-action,.plugin-add-action { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:36px; padding:0 11px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:#202020; color:#ddd; font-size:11.5px; font-weight:600; }
+    .plugin-icon-action { width:36px; padding:0; }
+    .plugin-icon-action .ico,.plugin-secondary-action .ico,.plugin-add-action .ico { width:15px; height:15px; }
+    .plugin-add-action { background:#eee; color:#111; border-color:#eee; }
+    .plugin-add-action:hover { background:#fff; }
+    .plugin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; padding:12px 28px 22px; overflow:auto; min-height:0; align-content:start; }
+    .plugin-card { min-width:0; padding:15px; border:1px solid rgba(255,255,255,.075); border-radius:15px; background:#1b1b1b; display:flex; flex-direction:column; gap:10px; margin:0; transition:background 150ms ease,border-color 150ms ease,transform 150ms ease; }
+    .plugin-card:hover { background:#202020; border-color:rgba(255,255,255,.14); transform:translateY(-1px); }
+    .plugin-card-top { display:flex; align-items:center; gap:10px; min-width:0; }
+    .plugin-avatar { flex:0 0 40px; width:40px; height:40px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.07); border-radius:12px; background:#282828; color:#f0f0f0; }
+    .plugin-logo { display:block; width:23px; height:23px; object-fit:contain; }
+    .plugin-logo-fallback { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .plugin-card-title { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+    .plugin-card-title strong { font-size:13px; color:#eee; font-weight:650; }
+    .plugin-card-title span { font-size:10.5px; color:#888; }
+    .plugin-status { flex:0 0 auto; border:1px solid rgba(255,255,255,.09); padding:4px 7px; border-radius:999px; font-size:9.5px; color:#888; white-space:nowrap; }
     .plugin-status.connected { color:#b9e8d0; border-color:rgba(95,190,135,.22); background:rgba(95,190,135,.07); }
-    .plugin-card p { color:#a0a0a0; font-size:10.5px; line-height:1.4; margin:0; }
-    .plugin-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+    .plugin-card p { color:#999; font-size:11px; line-height:1.5; margin:0; min-height:34px; }
+    .plugin-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; margin-top:auto; border-top:1px solid rgba(255,255,255,.06); }
     .plugin-card-bottom > span { color:#858585; font-size:10px; }
-    .plugin-card-actions { display:flex; align-items:center; gap:4px; }
-    .plugin-card-actions button { padding:4px 7px; font-size:10px; }
-    .plugin-card-note { color:#8d8d8d; font-size:9.5px; line-height:1.4; padding-top:5px; border-top:1px solid var(--line); }
-    .plugin-empty { color:var(--muted); font-size:11px; padding:16px 8px; text-align:center; }
-    .plugin-footer { display:flex; flex-wrap:wrap; }
-    .plugin-footer button { min-width:0; font-size:10px; padding:6px 6px; }
+    .plugin-card-actions { display:flex; align-items:center; gap:5px; }
+    .plugin-card-actions button { display:inline-flex; align-items:center; gap:5px; padding:6px 8px; font-size:10px; }
+    .plugin-card-actions button .ico { width:12px; height:12px; }
+    .plugin-card-note { color:#8d8d8d; font-size:10px; line-height:1.4; padding-top:7px; border-top:1px solid rgba(255,255,255,.06); }
+    .plugin-empty { grid-column:1/-1; color:var(--muted); font-size:12px; padding:40px 8px; text-align:center; }
+    .plugins-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 28px 16px; border-top:1px solid rgba(255,255,255,.07); color:#777; font-size:10.5px; }
+    .plugin-launch { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 11px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:#202020; color:#ddd; font-size:11.5px; font-weight:600; }
+    .plugin-launch .ico { width:15px; height:15px; }
+    .plugin-launch .pill { margin-left:1px; min-width:18px; padding:2px 5px; background:#303030; border-radius:999px; color:#ccc; font-size:9px; }
+    @media (max-width:760px) {
+      .plugins-dialog { width:calc(100vw - 18px); max-height:calc(100dvh - 18px); border-radius:18px; }
+      .plugins-shell { max-height:calc(100dvh - 18px); min-height:300px; }
+      .plugins-head { padding:20px 17px 15px; }
+      .plugins-heading h2 { font-size:21px; }
+      .plugins-toolbar { padding:12px 17px 10px; gap:9px; }
+      .plugins-search-wrap { flex-basis:100%; }
+      .plugin-gateway-status { flex:1 1 100%; }
+      .plugins-toolbar-actions { margin-left:0; width:100%; }
+      .plugins-toolbar-actions > * { flex:1; }
+      .plugin-icon-action { flex:0 0 36px !important; }
+      .plugin-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px 17px 17px; }
+      .plugin-card { padding:11px; }
+      .plugins-foot { padding:11px 17px 14px; flex-direction:column; align-items:flex-start; gap:4px; }
+    }
+    @media (max-width:480px) { .plugin-grid { grid-template-columns:1fr; } .plugin-card p { min-height:0; } }
     .plugin-approval-args { max-height:220px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:11px/1.5 var(--mono); background:#111; border:1px solid var(--line); border-radius:10px; padding:10px; color:#d5d5d5; }
     #pluginApprovalDialog { width:min(560px,92vw); }
   </style>
@@ -641,9 +681,12 @@
       </div>
 
       <div class="rail-seg" role="tablist" aria-label="Sidebar sections">
-        <button id="railTabChats" class="active" role="tab" aria-selected="true">Chats</button>
-        <button id="railTabSkills" role="tab" aria-selected="false">Skills</button>
-        <button id="railTabPlugins" role="tab" aria-selected="false">Plugins <span id="pluginBadge" class="pill">0</span></button>
+        <button id="railTabChats" class="active" role="tab" aria-selected="true">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.1A7.5 7.5 0 1 1 20 11.5Z"/></svg>Chats
+        </button>
+        <button id="railTabSkills" role="tab" aria-selected="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z"/></svg>Skills
+        </button>
       </div>
 
       <div id="panelChats" class="rail-panel active">
@@ -662,23 +705,6 @@
           <button id="btnAddSkill" class="brand" aria-label="Add skill">+ Add</button>
         </div>
       </div>
-      <div id="panelPlugins" class="rail-panel">
-        <div class="plugin-intro">
-          <div class="plugin-intro-title">Connect your tools</div>
-          <p>Give JARVIS access to the apps you use. Each action asks for your approval.</p>
-        </div>
-        <div class="rail-filters">
-          <input id="pluginSearch" class="search" type="search" placeholder="Search plugins..." aria-label="Search plugins" />
-          <div id="pluginGatewayStatus" class="plugin-gateway-status">Plugin gateway not configured</div>
-        </div>
-        <div id="pluginList" class="rail-scroll"></div>
-        <div class="rail-ftr plugin-footer">
-          <button id="btnRefreshPlugins">Refresh</button>
-          <button id="btnPluginSettings">Gateway</button>
-          <button id="btnAddPlugin" class="brand">+ Add MCP</button>
-        </div>
-      </div>
-
       <div class="rail-account">
         <div class="acc-info">
           <div id="accModel" class="acc-title">JARVIS · Local</div>
@@ -702,6 +728,10 @@
         </select>
         <span id="ghPill" class="dot-pill"><span class="dot"></span><span id="ghText">No PAT</span></span>
         <div class="hdr-right">
+          <button id="btnPlugins" class="plugin-launch" type="button" aria-haspopup="dialog" aria-controls="pluginsDialog">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4a2 2 0 0 1 4 0v3M7 9h10a3 3 0 0 1 3 3v2a2 2 0 0 1-2 2h-1v2a2 2 0 0 1-2 2h-2v-3H9v3H7a2 2 0 0 1-2-2v-4H4a3 3 0 0 1 3-3h3Z"/></svg>
+            <span>Plugins</span><span id="pluginBadge" class="pill">0</span>
+          </button>
           <button id="btnToggleCanvas" aria-label="Toggle artifact canvas">
             <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg>
             Artifacts
@@ -852,6 +882,46 @@
     </div>
   </dialog>
 
+  <dialog id="pluginsDialog" class="plugins-dialog" aria-labelledby="pluginsDialogTitle">
+    <div class="plugins-shell">
+      <header class="plugins-head">
+        <div class="plugins-heading">
+          <div class="plugins-eyebrow">JARVIS WORKSPACE</div>
+          <h2 id="pluginsDialogTitle">Plugins</h2>
+          <p>Connect the tools you use. JARVIS can call connected tools with your approval.</p>
+        </div>
+        <button id="btnClosePlugins" class="icon ghost plugins-close" type="button" aria-label="Close plugins">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="plugins-toolbar">
+        <label class="plugins-search-wrap" for="pluginSearch">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="pluginSearch" type="search" placeholder="Search integrations..." aria-label="Search plugins" />
+          <kbd>⌘ K</kbd>
+        </label>
+        <span id="pluginGatewayStatus" class="plugin-gateway-status">Plugin gateway not configured</span>
+        <div class="plugins-toolbar-actions">
+          <button id="btnRefreshPlugins" class="plugin-icon-action" type="button" title="Refresh plugins" aria-label="Refresh plugins">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>
+          </button>
+          <button id="btnPluginSettings" class="plugin-secondary-action" type="button">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 1-1 1.5l-.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.65 1.65 0 0 1-1.5-1h-.2a1.65 1.65 0 0 1-1.5 1h-.2a1.65 1.65 0 0 1-1.5-1"/></svg>
+            Gateway
+          </button>
+          <button id="btnAddPlugin" class="plugin-add-action" type="button">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add MCP
+          </button>
+        </div>
+      </div>
+      <div id="pluginList" class="plugin-grid" aria-live="polite"></div>
+      <footer class="plugins-foot">
+        <span>15 integrations · Add custom MCP servers</span>
+        <span>Connections are managed by your Plugin Gateway.</span>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="pluginDialog" aria-labelledby="dlgPluginTitle">
     <h3 id="dlgPluginTitle">Add an MCP server</h3>
     <p class="sub">Register a remote MCP server with your configured gateway. Authentication is managed by the gateway, not stored in this app.</p>
@@ -951,21 +1021,21 @@
 
       const PLUGIN_SESSION_TOKEN = "jarvis_plugin_gateway_token";
       const PLUGIN_CATALOG = [
-        { id:"canva", name:"Canva", category:"Design", description:"Create designs, edit visual assets, and export files." },
-        { id:"github", name:"GitHub", category:"Development", description:"Search repositories, inspect code, manage issues and pull requests." },
-        { id:"slack", name:"Slack", category:"Communication", description:"Search conversations, read threads, and draft or send messages." },
-        { id:"notion", name:"Notion", category:"Knowledge", description:"Search workspaces and create or update pages and databases." },
-        { id:"google-drive", name:"Google Drive", category:"Files", description:"Find, read, and organize files in connected drives." },
-        { id:"figma", name:"Figma", category:"Design", description:"Explore design files, inspect components, and work with comments." },
-        { id:"linear", name:"Linear", category:"Development", description:"Search projects and manage issues and cycles." },
-        { id:"atlassian", name:"Atlassian", category:"Development", description:"Work with Jira issues and Confluence knowledge." },
-        { id:"supabase", name:"Supabase", category:"Development", description:"Inspect projects and work with database and platform tools." },
-        { id:"vercel", name:"Vercel", category:"Development", description:"Inspect projects, deployments, and runtime activity." },
-        { id:"sentry", name:"Sentry", category:"Development", description:"Search errors and inspect application issues." },
-        { id:"stripe", name:"Stripe", category:"Business", description:"Inspect payment and billing data with scoped permissions." },
-        { id:"airtable", name:"Airtable", category:"Productivity", description:"Search bases and work with records." },
-        { id:"asana", name:"Asana", category:"Productivity", description:"Find tasks, projects, and team work." },
-        { id:"cloudflare", name:"Cloudflare", category:"Development", description:"Manage and inspect supported Cloudflare resources." }
+        { id:"canva", name:"Canva", icon:"canva", category:"Design", description:"Create designs, edit visual assets, and export files." },
+        { id:"github", name:"GitHub", icon:"github", category:"Development", description:"Search repositories, inspect code, manage issues and pull requests." },
+        { id:"slack", name:"Slack", icon:"slack", category:"Communication", description:"Search conversations, read threads, and draft or send messages." },
+        { id:"notion", name:"Notion", icon:"notion", category:"Knowledge", description:"Search workspaces and create or update pages and databases." },
+        { id:"google-drive", name:"Google Drive", icon:"googledrive", category:"Files", description:"Find, read, and organize files in connected drives." },
+        { id:"figma", name:"Figma", icon:"figma", category:"Design", description:"Explore design files, inspect components, and work with comments." },
+        { id:"linear", name:"Linear", icon:"linear", category:"Development", description:"Search projects and manage issues and cycles." },
+        { id:"atlassian", name:"Atlassian", icon:"atlassian", category:"Development", description:"Work with Jira issues and Confluence knowledge." },
+        { id:"supabase", name:"Supabase", icon:"supabase", category:"Development", description:"Inspect projects and work with database and platform tools." },
+        { id:"vercel", name:"Vercel", icon:"vercel", category:"Development", description:"Inspect projects, deployments, and runtime activity." },
+        { id:"sentry", name:"Sentry", icon:"sentry", category:"Development", description:"Search errors and inspect application issues." },
+        { id:"stripe", name:"Stripe", icon:"stripe", category:"Business", description:"Inspect payment and billing data with scoped permissions." },
+        { id:"airtable", name:"Airtable", icon:"airtable", category:"Productivity", description:"Search bases and work with records." },
+        { id:"asana", name:"Asana", icon:"asana", category:"Productivity", description:"Find tasks, projects, and team work." },
+        { id:"cloudflare", name:"Cloudflare", icon:"cloudflare", category:"Development", description:"Manage and inspect supported Cloudflare resources." }
       ];
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1425,12 +1495,12 @@
             : (item.id === "github" && !gatewayReady ? "Add a PAT" : gatewayReady ? "Not connected" : "Gateway needed");
           const statusClass = connected && enabled ? "connected" : "";
           const action = localGitHub
-            ? '<button class="xs ghost" data-plugin-action="manage-token" data-plugin-id="github">Manage token</button>'
+            ? '<button class="xs ghost" data-plugin-action="manage-token" data-plugin-id="github"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-2.85 17.54c.45.08.62-.2.62-.44v-1.56c-2.52.55-3.05-1.07-3.05-1.07-.41-1.04-1-1.31-1-1.31-.82-.56.06-.55.06-.55.9.06 1.38.92 1.38.92.8 1.38 2.1.98 2.61.75.08-.58.31-.98.57-1.2-2.01-.23-4.12-1.01-4.12-4.49 0-.99.35-1.8.92-2.44-.09-.23-.4-1.16.09-2.41 0 0 .75-.24 2.48.93a8.6 8.6 0 0 1 4.52 0c1.72-1.17 2.47-.93 2.47-.93.49 1.25.18 2.18.09 2.41.57.64.92 1.45.92 2.44 0 3.49-2.11 4.26-4.13 4.48.32.28.6.82.6 1.66v2.47c0 .24.16.53.62.44A9 9 0 0 0 12 3Z"/></svg>Manage token</button>'
             : remoteConnected
-              ? '<button class="xs ghost" data-plugin-action="disconnect" data-plugin-id="' + esc(item.id) + '">Disconnect</button>'
+              ? '<button class="xs ghost" data-plugin-action="disconnect" data-plugin-id="' + esc(item.id) + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4a2 2 0 0 1 4 0v3M7 9h10a3 3 0 0 1 3 3v2a2 2 0 0 1-2 2h-1v2a2 2 0 0 1-2 2h-2v-3H9v3H7a2 2 0 0 1-2-2v-4H4a3 3 0 0 1 3-3Z"/><path d="m5 5 14 14"/></svg>Disconnect</button>'
               : item.id === "github" && !gatewayReady
-                ? '<button class="xs" data-plugin-action="manage-token" data-plugin-id="github">Add token</button>'
-                : '<button class="xs" data-plugin-action="connect" data-plugin-id="' + esc(item.id) + '"' + (!gatewayReady ? ' data-needs-gateway="true"' : "") + '>Connect</button>';
+                ? '<button class="xs" data-plugin-action="manage-token" data-plugin-id="github"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add token</button>'
+                : '<button class="xs" data-plugin-action="connect" data-plugin-id="' + esc(item.id) + '"' + (!gatewayReady ? ' data-needs-gateway="true"' : "") + '><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Connect</button>';
           const enable = connected
             ? '<button class="xs ghost" data-plugin-action="' + (enabled ? "disable" : "enable") + '" data-plugin-id="' + esc(item.id) + '">' + (enabled ? "Pause" : "Enable") + '</button>'
             : "";
@@ -1439,8 +1509,13 @@
             : item.id === "github" && state.config.ghToken
               ? '<div class="plugin-card-note">GitHub PAT is available for guarded file commits.</div>'
               : "";
+          const iconSlug = /^[a-z0-9]+$/.test(item.icon || "") ? item.icon : "";
+          const brandIcon = iconSlug
+            ? '<img class="plugin-logo" src="https://cdn.simpleicons.org/' + iconSlug + '" alt="' + esc(item.name) + ' logo" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">'
+            : "";
+          const fallbackIcon = '<svg class="plugin-logo-fallback" viewBox="0 0 24 24" aria-hidden="true" ' + (iconSlug ? "hidden" : "") + '><path d="M9 7V4a2 2 0 0 1 4 0v3M7 9h10a3 3 0 0 1 3 3v2a2 2 0 0 1-2 2h-1v2a2 2 0 0 1-2 2h-2v-3H9v3H7a2 2 0 0 1-2-2v-4H4a3 3 0 0 1 3-3Z"/></svg>';
           return '<article class="plugin-card" data-plugin-id="' + esc(item.id) + '">' +
-            '<div class="plugin-card-top"><div class="plugin-avatar">' + esc(item.name.slice(0,1).toUpperCase()) + '</div>' +
+            '<div class="plugin-card-top"><div class="plugin-avatar">' + brandIcon + fallbackIcon + '</div>' +
             '<div class="plugin-card-title"><strong>' + esc(item.name) + '</strong><span>' + esc(item.category) + '</span></div>' +
             '<span class="plugin-status ' + statusClass + '">' + esc(status) + '</span></div>' +
             '<p>' + esc(item.description) + '</p>' +
@@ -2142,7 +2217,7 @@
       /* 7. Events */
       function switchRailTab(tab) {
         state.railTab = tab;
-        const tabs = ["chats", "skills", "plugins"];
+        const tabs = ["chats", "skills"];
         for (const item of tabs) {
           const active = item === tab;
           const suffix = item.charAt(0).toUpperCase() + item.slice(1);
@@ -2150,7 +2225,7 @@
           $("railTab" + suffix).setAttribute("aria-selected", String(active));
           $("panel" + suffix).classList.toggle("active", active);
         }
-        if (tab === "plugins") refreshPlugins();
+
       }
 
       $("btnToggleSidebar").onclick = toggleSidebar;
@@ -2162,13 +2237,26 @@
       $("btnNewChat").onclick = startNewChat;
       $("railTabChats").onclick = () => switchRailTab("chats");
       $("railTabSkills").onclick = () => switchRailTab("skills");
-      $("railTabPlugins").onclick = () => switchRailTab("plugins");
+      $("btnPlugins").onclick = () => {
+        renderPlugins();
+        $("pluginsDialog").showModal();
+        refreshPlugins();
+        setTimeout(() => $("pluginSearch").focus(), 0);
+      };
+      $("btnClosePlugins").onclick = () => $("pluginsDialog").close();
+      $("pluginsDialog").addEventListener("click", (event) => {
+        if (event.target === $("pluginsDialog")) $("pluginsDialog").close();
+      });
       $("pluginSearch").oninput = (event) => { state.pluginSearch = event.target.value; renderPlugins(); };
       $("btnRefreshPlugins").onclick = () => refreshPlugins();
-      $("btnPluginSettings").onclick = openSettings;
+      $("btnPluginSettings").onclick = () => {
+        $("pluginsDialog").close();
+        openSettings();
+      };
       $("btnAddPlugin").onclick = () => {
         if (!gatewayUrl()) {
           toast("Configure the Plugin Gateway in Tokens first.", "err");
+          $("pluginsDialog").close();
           openSettings();
           return;
         }
