@@ -142,3 +142,14 @@ The Plugins catalog also includes Notion, Google Drive, Figma, Linear, Atlassian
 ## Current app boundary
 
 The JARVIS repository contains the browser client and this gateway contract. It does not contain a deployed OAuth gateway or provider credentials. Until a gateway URL is configured and the requested adapters are installed there, the catalog will show **Gateway needed** or **Not connected**; that is intentional and prevents a false connected state.
+
+## Built-in GitHub connection
+
+GitHub also has a built-in browser adapter. It uses the GitHub PAT already entered in **Tokens** and does not require the remote MCP gateway. With a token configured, JARVIS exposes these tools to the model:
+
+- Search repositories.
+- Read a text file from a repository.
+- List repository issues.
+- Create an issue (approval required).
+
+For a fine-grained PAT, grant only the repository access and permissions needed for the tasks you expect to perform. Repository metadata and contents read access are needed for search/file reading; issue read access is needed to list issues; issue write access is needed to create issues. The browser approval dialog is shown before each tool call.
