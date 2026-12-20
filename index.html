@@ -591,6 +591,31 @@
       .effort-trigger { padding:0 8px; gap:5px; }
       .mobile-bar { width:calc(100vw - 24px); }
     }
+    .rail-seg { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .rail-seg button { min-width:0; padding:6px 3px; font-size:11.5px; }
+    .plugin-intro { padding:13px 13px 3px; }
+    .plugin-intro-title { font-size:13px; font-weight:650; color:var(--text); }
+    .plugin-intro p { margin:5px 0 7px; color:var(--muted); font-size:11px; line-height:1.45; }
+    .plugin-gateway-status { color:var(--muted); font-size:10.5px; line-height:1.35; padding:0 2px; overflow-wrap:anywhere; }
+    .plugin-card { padding:10px; border:1px solid var(--line); border-radius:12px; background:#1b1b1b; display:flex; flex-direction:column; gap:7px; margin-bottom:5px; }
+    .plugin-card-top { display:flex; align-items:center; gap:8px; min-width:0; }
+    .plugin-avatar { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border-radius:9px; background:#303030; color:#f0f0f0; font-size:12px; font-weight:700; }
+    .plugin-card-title { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
+    .plugin-card-title strong { font-size:12px; color:var(--text); }
+    .plugin-card-title span { font-size:10px; color:var(--muted); }
+    .plugin-status { flex:0 0 auto; border:1px solid var(--line); padding:3px 6px; border-radius:999px; font-size:9px; color:var(--muted); }
+    .plugin-status.connected { color:#b9e8d0; border-color:rgba(95,190,135,.22); background:rgba(95,190,135,.07); }
+    .plugin-card p { color:#a0a0a0; font-size:10.5px; line-height:1.4; margin:0; }
+    .plugin-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+    .plugin-card-bottom > span { color:#858585; font-size:10px; }
+    .plugin-card-actions { display:flex; align-items:center; gap:4px; }
+    .plugin-card-actions button { padding:4px 7px; font-size:10px; }
+    .plugin-card-note { color:#8d8d8d; font-size:9.5px; line-height:1.4; padding-top:5px; border-top:1px solid var(--line); }
+    .plugin-empty { color:var(--muted); font-size:11px; padding:16px 8px; text-align:center; }
+    .plugin-footer { display:flex; flex-wrap:wrap; }
+    .plugin-footer button { min-width:0; font-size:10px; padding:6px 6px; }
+    .plugin-approval-args { max-height:220px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:11px/1.5 var(--mono); background:#111; border:1px solid var(--line); border-radius:10px; padding:10px; color:#d5d5d5; }
+    #pluginApprovalDialog { width:min(560px,92vw); }
   </style>
 </head>
 <body>
@@ -617,7 +642,8 @@
 
       <div class="rail-seg" role="tablist" aria-label="Sidebar sections">
         <button id="railTabChats" class="active" role="tab" aria-selected="true">Chats</button>
-        <button id="railTabSkills" role="tab" aria-selected="false">Skills <span id="skillBadge" class="pill">0/0</span></button>
+        <button id="railTabSkills" role="tab" aria-selected="false">Skills</button>
+        <button id="railTabPlugins" role="tab" aria-selected="false">Plugins <span id="pluginBadge" class="pill">0</span></button>
       </div>
 
       <div id="panelChats" class="rail-panel active">
@@ -634,6 +660,22 @@
           <button id="btnEnableAll">All on</button>
           <button id="btnDisableAll">All off</button>
           <button id="btnAddSkill" class="brand" aria-label="Add skill">+ Add</button>
+        </div>
+      </div>
+      <div id="panelPlugins" class="rail-panel">
+        <div class="plugin-intro">
+          <div class="plugin-intro-title">Connect your tools</div>
+          <p>Give JARVIS access to the apps you use. Each action asks for your approval.</p>
+        </div>
+        <div class="rail-filters">
+          <input id="pluginSearch" class="search" type="search" placeholder="Search plugins..." aria-label="Search plugins" />
+          <div id="pluginGatewayStatus" class="plugin-gateway-status">Plugin gateway not configured</div>
+        </div>
+        <div id="pluginList" class="rail-scroll"></div>
+        <div class="rail-ftr plugin-footer">
+          <button id="btnRefreshPlugins">Refresh</button>
+          <button id="btnPluginSettings">Gateway</button>
+          <button id="btnAddPlugin" class="brand">+ Add MCP</button>
         </div>
       </div>
 
@@ -791,6 +833,15 @@
     </div>
     <p class="sub" style="margin-top:-5px;">Groq is tried automatically when the primary AI endpoint fails. You can also use Groq on its own.</p>
     <div class="field">
+      <label for="pluginGatewayUrl">Plugin Gateway URL</label>
+      <input id="pluginGatewayUrl" type="url" placeholder="https://your-private-gateway.example.com" />
+    </div>
+    <div class="field">
+      <label for="pluginGatewayToken">Plugin Gateway access token (optional)</label>
+      <input id="pluginGatewayToken" type="password" placeholder="Gateway token" autocomplete="off" />
+    </div>
+    <p class="sub" style="margin-top:-5px;">The gateway handles each service's OAuth and MCP connection. Its access token is kept in this browser session only, not saved with your app settings.</p>
+    <div class="field">
       <label for="corsProxy">Optional CORS Proxy Prefix</label>
       <input id="corsProxy" placeholder="Leave blank for direct fetch" />
     </div>
@@ -801,6 +852,35 @@
     </div>
   </dialog>
 
+  <dialog id="pluginDialog" aria-labelledby="dlgPluginTitle">
+    <h3 id="dlgPluginTitle">Add an MCP server</h3>
+    <p class="sub">Register a remote MCP server with your configured gateway. Authentication is managed by the gateway, not stored in this app.</p>
+    <div class="field">
+      <label for="pluginName">Name</label>
+      <input id="pluginName" placeholder="e.g. Linear workspace" />
+    </div>
+    <div class="field">
+      <label for="pluginEndpoint">MCP server URL</label>
+      <input id="pluginEndpoint" type="url" placeholder="https://example.com/mcp" />
+    </div>
+    <div class="dlg-actions">
+      <button id="btnCancelPlugin">Cancel</button>
+      <button id="btnSavePlugin" class="primary">Add server</button>
+    </div>
+  </dialog>
+  <dialog id="pluginApprovalDialog" aria-labelledby="pluginApprovalTitle">
+    <h3 id="pluginApprovalTitle">Approve plugin action</h3>
+    <p id="pluginApprovalDescription" class="sub">JARVIS wants to use a connected plugin.</p>
+    <div class="field">
+      <label>Action details</label>
+      <pre id="pluginApprovalArgs" class="plugin-approval-args"></pre>
+    </div>
+    <p class="sub">Only approve this action if you recognize it and want it to run. The connected service will apply its own account permissions.</p>
+    <div class="dlg-actions">
+      <button id="btnDenyPluginAction" class="ghost">Deny</button>
+      <button id="btnApprovePluginAction" class="primary">Approve and run</button>
+    </div>
+  </dialog>
   <dialog id="skillDialog" aria-labelledby="dlgSkillTitle">
     <h3 id="dlgSkillTitle">Add Skill Rule</h3>
     <p class="sub">Enabled skills are injected into the AI system prompt.</p>
@@ -869,6 +949,24 @@
         { id: "doc-3", category: "Docs", name: "Trade-offs", enabled: false, rule: "State why a design was chosen." }
       ];
 
+      const PLUGIN_SESSION_TOKEN = "jarvis_plugin_gateway_token";
+      const PLUGIN_CATALOG = [
+        { id:"canva", name:"Canva", category:"Design", description:"Create designs, edit visual assets, and export files." },
+        { id:"github", name:"GitHub", category:"Development", description:"Search repositories, inspect code, manage issues and pull requests." },
+        { id:"slack", name:"Slack", category:"Communication", description:"Search conversations, read threads, and draft or send messages." },
+        { id:"notion", name:"Notion", category:"Knowledge", description:"Search workspaces and create or update pages and databases." },
+        { id:"google-drive", name:"Google Drive", category:"Files", description:"Find, read, and organize files in connected drives." },
+        { id:"figma", name:"Figma", category:"Design", description:"Explore design files, inspect components, and work with comments." },
+        { id:"linear", name:"Linear", category:"Development", description:"Search projects and manage issues and cycles." },
+        { id:"atlassian", name:"Atlassian", category:"Development", description:"Work with Jira issues and Confluence knowledge." },
+        { id:"supabase", name:"Supabase", category:"Development", description:"Inspect projects and work with database and platform tools." },
+        { id:"vercel", name:"Vercel", category:"Development", description:"Inspect projects, deployments, and runtime activity." },
+        { id:"sentry", name:"Sentry", category:"Development", description:"Search errors and inspect application issues." },
+        { id:"stripe", name:"Stripe", category:"Business", description:"Inspect payment and billing data with scoped permissions." },
+        { id:"airtable", name:"Airtable", category:"Productivity", description:"Search bases and work with records." },
+        { id:"asana", name:"Asana", category:"Productivity", description:"Find tasks, projects, and team work." },
+        { id:"cloudflare", name:"Cloudflare", category:"Development", description:"Manage and inspect supported Cloudflare resources." }
+      ];
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const uid = (p) => p + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
@@ -918,6 +1016,10 @@
         railTab: "chats",
         category: "All",
         search: "",
+        pluginSearch: "",
+        plugins: [],
+        pluginLoading: false,
+        pluginApprovalResolve: null,
         activeTab: "preview",
         viewport: "desktop",
         collapsed: false,
