@@ -1415,20 +1415,30 @@
         );
         $("pluginList").innerHTML = rows.map((item) => {
           const remote = getPluginById(item.id);
-          const connected = Boolean(remote && remote.connected === true);
+          const remoteConnected = Boolean(remote && remote.connected === true);
+          const localGitHub = item.id === "github" && Boolean(state.config.ghToken) && !remoteConnected;
+          const connected = remoteConnected || localGitHub;
           const enabled = isPluginEnabled(item.id);
-          const toolCount = remote && Array.isArray(remote.tools) ? remote.tools.length : 0;
-          const status = connected ? (enabled ? "Connected" : "Paused") : (gatewayReady ? "Not connected" : "Gateway needed");
+          const toolCount = remoteConnected && Array.isArray(remote.tools) ? remote.tools.length : localGitHub ? 4 : 0;
+          const status = connected
+            ? (enabled ? (localGitHub ? "PAT connected" : "Connected") : "Paused")
+            : (item.id === "github" && !gatewayReady ? "Add a PAT" : gatewayReady ? "Not connected" : "Gateway needed");
           const statusClass = connected && enabled ? "connected" : "";
-          const action = connected
-            ? '<button class="xs ghost" data-plugin-action="disconnect" data-plugin-id="' + esc(item.id) + '">Disconnect</button>'
-            : '<button class="xs" data-plugin-action="connect" data-plugin-id="' + esc(item.id) + '"' + (!gatewayReady ? ' data-needs-gateway="true"' : "") + '>Connect</button>';
+          const action = localGitHub
+            ? '<button class="xs ghost" data-plugin-action="manage-token" data-plugin-id="github">Manage token</button>'
+            : remoteConnected
+              ? '<button class="xs ghost" data-plugin-action="disconnect" data-plugin-id="' + esc(item.id) + '">Disconnect</button>'
+              : item.id === "github" && !gatewayReady
+                ? '<button class="xs" data-plugin-action="manage-token" data-plugin-id="github">Add token</button>'
+                : '<button class="xs" data-plugin-action="connect" data-plugin-id="' + esc(item.id) + '"' + (!gatewayReady ? ' data-needs-gateway="true"' : "") + '>Connect</button>';
           const enable = connected
             ? '<button class="xs ghost" data-plugin-action="' + (enabled ? "disable" : "enable") + '" data-plugin-id="' + esc(item.id) + '">' + (enabled ? "Pause" : "Enable") + '</button>'
             : "";
-          const note = item.id === "github" && state.config.ghToken
-            ? '<div class="plugin-card-note">GitHub PAT is saved for guarded file commits.</div>'
-            : "";
+          const note = localGitHub
+            ? '<div class="plugin-card-note">Uses your existing GitHub PAT. Each action requires approval before it runs.</div>'
+            : item.id === "github" && state.config.ghToken
+              ? '<div class="plugin-card-note">GitHub PAT is available for guarded file commits.</div>'
+              : "";
           return '<article class="plugin-card" data-plugin-id="' + esc(item.id) + '">' +
             '<div class="plugin-card-top"><div class="plugin-avatar">' + esc(item.name.slice(0,1).toUpperCase()) + '</div>' +
             '<div class="plugin-card-title"><strong>' + esc(item.name) + '</strong><span>' + esc(item.category) + '</span></div>' +
@@ -1438,7 +1448,9 @@
             '<div class="plugin-card-actions">' + enable + action + '</div></div>' + note +
             '</article>';
         }).join("") || '<div class="plugin-empty">No plugins match your search.</div>';
-        const connectedCount = live.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length;
+        const remoteGitHubConnected = live.some((plugin) => plugin.id === "github" && plugin.connected === true);
+        const connectedCount = live.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length +
+          (state.config.ghToken && !remoteGitHubConnected && isPluginEnabled("github") ? 1 : 0);
         $("pluginBadge").textContent = String(connectedCount);
         $("pluginGatewayStatus").textContent = !gatewayReady
           ? "Gateway not configured · open Gateway settings"
@@ -1527,6 +1539,143 @@
         }
       }
 
+      async function githubPluginRequest(path, options = {}) {
+        const token = String(state.config.ghToken || "").trim();
+        if (!token) throw new Error("Add a GitHub PAT in Tokens first.");
+        const res = await net.request("https://api.github.com" + path, {
+          ...options,
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            ...(options.headers || {})
+          }
+        });
+        const raw = await res.text().catch(() => "");
+        let data = {};
+        if (raw) {
+          try { data = JSON.parse(raw); }
+          catch { data = { message: raw.slice(0, 300) }; }
+        }
+        if (!res.ok) {
+          throw new Error("GitHub API HTTP " + res.status + (data.message ? ": " + data.message : ""));
+        }
+        return data;
+      }
+
+      function githubPath(owner, repo, suffix) {
+        return "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + suffix;
+      }
+
+      function githubToolDefinitions() {
+        return [
+          {
+            name: "search_repositories",
+            description: "Search GitHub repositories available to the authenticated user.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                query: { type: "string", description: "GitHub repository search query." }
+              },
+              required: ["query"],
+              additionalProperties: false
+            }
+          },
+          {
+            name: "read_file",
+            description: "Read a text file from a GitHub repository and branch.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                owner: { type: "string" },
+                repo: { type: "string" },
+                path: { type: "string", description: "File path inside the repository." },
+                ref: { type: "string", description: "Optional branch, tag, or commit SHA." }
+              },
+              required: ["owner", "repo", "path"],
+              additionalProperties: false
+            }
+          },
+          {
+            name: "list_issues",
+            description: "List open, closed, or all issues from a GitHub repository. Pull requests are excluded.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                owner: { type: "string" },
+                repo: { type: "string" },
+                state: { type: "string", enum: ["open", "closed", "all"] }
+              },
+              required: ["owner", "repo"],
+              additionalProperties: false
+            }
+          },
+          {
+            name: "create_issue",
+            description: "Create a GitHub issue in a repository. This action always asks the user to approve it first.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                owner: { type: "string" },
+                repo: { type: "string" },
+                title: { type: "string" },
+                body: { type: "string" }
+              },
+              required: ["owner", "repo", "title"],
+              additionalProperties: false
+            }
+          }
+        ];
+      }
+
+      async function runGitHubPluginTool(toolName, args) {
+        const owner = String(args.owner || "").trim();
+        const repo = String(args.repo || "").trim();
+        if (toolName === "search_repositories") {
+          const query = String(args.query || "").trim();
+          if (!query) throw new Error("A repository search query is required.");
+          const data = await githubPluginRequest("/search/repositories?q=" + encodeURIComponent(query) + "&per_page=8");
+          return (data.items || []).map((item) => ({
+            full_name: item.full_name,
+            description: item.description,
+            url: item.html_url,
+            stars: item.stargazers_count,
+            language: item.language
+          }));
+        }
+        if (!owner || !repo) throw new Error("A repository owner and name are required.");
+        if (toolName === "read_file") {
+          const path = String(args.path || "").trim();
+          if (!path || path.startsWith("/") || path.split("/").includes("..")) throw new Error("A valid repository-relative file path is required.");
+          const ref = args.ref ? "?ref=" + encodeURIComponent(String(args.ref)) : "";
+          const data = await githubPluginRequest(githubPath(owner, repo, "/contents/" + path.split("/").map(encodeURIComponent).join("/") + ref));
+          if (data.type !== "file" || !data.content) throw new Error("The requested path is not a readable file.");
+          const binary = atob(String(data.content).replace(/\s/g, ""));
+          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+          const content = new TextDecoder("utf-8").decode(bytes);
+          return { path: data.path, size: data.size, content: content.slice(0, 16000), truncated: content.length > 16000, url: data.html_url };
+        }
+        if (toolName === "list_issues") {
+          const issueState = ["open", "closed", "all"].includes(args.state) ? args.state : "open";
+          const data = await githubPluginRequest(githubPath(owner, repo, "/issues?state=" + issueState + "&per_page=10&sort=updated"));
+          return data.filter((item) => !item.pull_request).map((item) => ({
+            number: item.number, title: item.title, state: item.state, url: item.html_url,
+            labels: (item.labels || []).map((label) => label.name)
+          }));
+        }
+        if (toolName === "create_issue") {
+          const title = String(args.title || "").trim();
+          if (!title) throw new Error("An issue title is required.");
+          const created = await githubPluginRequest(githubPath(owner, repo, "/issues"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, body: String(args.body || "") })
+          });
+          return { number: created.number, title: created.title, url: created.html_url, state: created.state };
+        }
+        throw new Error("Unsupported GitHub action: " + toolName);
+      }
+
       function buildPluginToolset() {
         const tools = [];
         const map = new Map();
@@ -1543,6 +1692,22 @@
                 name: functionName,
                 description: String(tool.description || ("Use " + (plugin.name || plugin.id) + " to " + tool.name)).slice(0, 900),
                 parameters: schema
+              }
+            });
+            map.set(functionName, { plugin, tool });
+          }
+        }
+        const remoteGitHubConnected = state.plugins.some((plugin) => plugin.id === "github" && plugin.connected === true);
+        if (state.config.ghToken && !remoteGitHubConnected && !disabled.has("github")) {
+          const plugin = { id: "github", name: "GitHub", localGitHub: true };
+          for (const tool of githubToolDefinitions()) {
+            const functionName = "plugin_github_" + pluginSlug(tool.name);
+            tools.push({
+              type: "function",
+              function: {
+                name: functionName,
+                description: tool.description,
+                parameters: tool.inputSchema
               }
             });
             map.set(functionName, { plugin, tool });
@@ -1576,10 +1741,12 @@
       async function executePluginTool(plugin, tool, args) {
         const approved = await requestPluginApproval(plugin, tool, args);
         if (!approved) return "The user denied this plugin action. Do not retry it.";
-        const data = await pluginGatewayRequest("/v1/tools/call", {
-          method: "POST",
-          body: JSON.stringify({ pluginId: plugin.id, toolName: tool.name, arguments: args || {} })
-        });
+        const data = plugin.localGitHub
+          ? { result: await runGitHubPluginTool(tool.name, args || {}) }
+          : await pluginGatewayRequest("/v1/tools/call", {
+              method: "POST",
+              body: JSON.stringify({ pluginId: plugin.id, toolName: tool.name, arguments: args || {} })
+            });
         let result;
         if (data && Object.prototype.hasOwnProperty.call(data, "content")) result = data.content;
         else if (data && Object.prototype.hasOwnProperty.call(data, "result")) result = data.result;
@@ -1606,7 +1773,9 @@
             : hasGroq ? "Groq · " + (state.config.groqModel || "openai/gpt-oss-120b") : "JARVIS · Local";
           $("accGh").textContent = hasGh ? "GitHub PAT active" : "No GitHub PAT set";
           const on = state.skills.filter((s) => s.enabled).length;
-          const connectedPlugins = state.plugins.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length;
+          const remoteGitHubConnected = state.plugins.some((plugin) => plugin.id === "github" && plugin.connected === true);
+          const connectedPlugins = state.plugins.filter((plugin) => plugin.connected === true && isPluginEnabled(plugin.id)).length +
+            (state.config.ghToken && !remoteGitHubConnected && isPluginEnabled("github") ? 1 : 0);
           $("skillBadge").textContent = on + "/" + state.skills.length;
           $("composerMeta").textContent = on + " skills · " + connectedPlugins + " plugins · " + (hasPrimary ? "Live AI" : hasGroq ? "Groq ready" : "Local mode");
           $("hdrChatTitle").textContent = store.chat.title;
@@ -2040,7 +2209,9 @@
           toast("Set a Plugin Gateway URL before connecting services.");
           return;
         }
-        if (action === "connect") {
+        if (action === "manage-token") {
+          openSettings();
+        } else if (action === "connect") {
           const popup = window.open("about:blank", "_blank");
           connectPlugin(id, popup);
         } else if (action === "disconnect") {
