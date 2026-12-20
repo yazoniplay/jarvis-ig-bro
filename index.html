@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <title>Workspace Studio</title>
+  <title>JARVIS</title>
   <style>
     :root {
       --bg: #0c0d10;
@@ -436,6 +436,136 @@
       .starters { grid-template-columns: 1fr; }
       input, select, textarea { font-size: 16px; }
     }
+    /* JARVIS visual refresh — Open WebUI-inspired structure */
+    :root {
+      --bg:#0e0e0e; --rail:#171717; --panel:#1c1c1c; --surface:#242424; --surface-2:#303030;
+      --line:rgba(255,255,255,.075); --line-hi:rgba(255,255,255,.14);
+      --text:#ececec; --text-2:#d3d3d3; --muted:#929292;
+      --accent:#f1f1f1; --accent-ink:#111; --brand:#d8d8d8; --brand-soft:rgba(255,255,255,.08);
+      --radius:16px; color-scheme:dark;
+    }
+    body { background:var(--bg); color:var(--text); }
+    button.primary,button.brand { background:#e7e7e7; color:#111; border-color:#e7e7e7; }
+    button.primary:hover:not(:disabled),button.brand:hover:not(:disabled) { background:#fff; border-color:#fff; }
+    button.ghost { color:#989898; }
+    button.ghost:hover:not(:disabled) { background:#252525; color:#f2f2f2; }
+    .shell { grid-template-columns:264px minmax(0,1fr); background:var(--bg); }
+    aside { background:#171717; border-right:1px solid rgba(255,255,255,.055); }
+    .rail-brand { height:60px; padding:0 16px; border-bottom:0; }
+    .brand-mark { width:30px; height:30px; border-radius:10px; background:#ededed; color:#111; font-size:15px; box-shadow:none; }
+    .brand-name { font-size:14px; letter-spacing:-.02em; }
+    .new-chat-wrap { padding:8px 12px 12px; }
+    .new-chat-btn { min-height:42px; border-radius:12px; background:#242424; border-color:rgba(255,255,255,.07); color:#ededed; font-size:13px; }
+    .rail-seg { margin:2px 12px 10px; padding:3px; border-radius:11px; background:#1d1d1d; border-color:rgba(255,255,255,.06); }
+    .rail-seg button { border-radius:8px; }
+    .rail-seg button.active { background:#303030; }
+    .rail-scroll { padding:5px 10px 12px; gap:3px; }
+    .chat-item { min-height:38px; padding:8px 10px; border-radius:10px; }
+    .chat-item.active { background:#262626; border-color:rgba(255,255,255,.045); }
+    .rail-account { background:transparent; padding:13px 14px; }
+    .workspace { background:#0e0e0e; }
+    header { height:58px; padding:0 22px; background:rgba(14,14,14,.92); border-bottom-color:rgba(255,255,255,.055); backdrop-filter:blur(18px); }
+    .hdr-title { color:#e7e7e7; font-size:14px; font-weight:550; }
+    .mode-select { border:0; background:transparent; color:#d5d5d5; border-radius:9px; padding:7px 10px; font-size:12.5px; }
+    .mode-select:hover { background:#202020; border-color:transparent; }
+    .hdr-right { gap:8px; }
+    #btnToggleCanvas { background:#202020; border-color:rgba(255,255,255,.07); }
+    .panes { grid-template-columns:minmax(0,1fr) minmax(420px,46%); }
+    .panes.no-canvas { grid-template-columns:minmax(0,1fr) 0; }
+    .panes.no-canvas .canvas-col { display:none; }
+    .chat-col { background:#0e0e0e; }
+    .chat-scroll { padding:30px 28px 28px; }
+    .chat-inner { max-width:790px; gap:26px; }
+    .welcome { padding:clamp(72px,13vh,142px) 16px 30px; }
+    .welcome-logo { width:40px; height:40px; border-radius:12px; margin-bottom:22px; background:#e8e8e8; color:#111; box-shadow:none; font-size:17px; }
+    .welcome h1 { font-size:30px; line-height:1.16; letter-spacing:-.04em; font-weight:650; }
+    .welcome p { max-width:470px; color:#929292; font-size:14px; line-height:1.65; margin:10px 0 30px; }
+    .starters { max-width:650px; gap:10px; }
+    .starter { min-height:82px; padding:15px 16px; border-radius:14px; background:#171717; border-color:rgba(255,255,255,.07); gap:7px; }
+    .starter:hover { background:#202020; border-color:rgba(255,255,255,.14); transform:translateY(-1px); }
+    .starter strong { font-size:13px; font-weight:600; }
+    .starter span { color:#999; font-size:12px; line-height:1.45; }
+    .msg-row { gap:0; }
+    .msg-row.assistant .avatar { display:none; }
+    .msg-body { font-size:14.5px; line-height:1.72; color:#e8e8e8; }
+    .msg-user-bubble { max-width:min(82%,640px); padding:12px 16px; border-radius:20px; background:#252525; border:1px solid rgba(255,255,255,.055); color:#f0f0f0; }
+    .avatar { background:#252525; color:#e8e8e8; border-color:rgba(255,255,255,.07); }
+    .code-block { background:#111; border-color:rgba(255,255,255,.12); border-radius:14px; }
+    .code-block-hdr { background:#1a1a1a; }
+    .composer { padding:10px 24px 104px; background:linear-gradient(to top,#0e0e0e 78%,transparent); }
+    .composer-inner { max-width:790px; }
+    .composer-box { padding:14px 15px 12px 18px; border-radius:25px; background:#1b1b1b; border:1px solid rgba(255,255,255,.10); box-shadow:0 8px 28px rgba(0,0,0,.24); }
+    .composer-box:focus-within { border-color:rgba(255,255,255,.2); box-shadow:0 8px 30px rgba(0,0,0,.28); }
+    .composer-box textarea { min-height:30px; font-size:15px; color:#f1f1f1; }
+    .composer-bar { min-height:34px; gap:8px; }
+    .composer-meta { font-size:10.5px; color:#858585; }
+    .send-btn { width:34px; height:34px; border-radius:50%; background:#ededed; color:#111; }
+    .send-btn:hover:not(:disabled) { background:#fff; }
+    .composer-hint { color:#777; font-size:10.5px; margin-top:9px; }
+    .canvas-col { background:#151515; border-left-color:rgba(255,255,255,.07); }
+    .canvas-hdr { background:#191919; }
+    .tabs { background:#111; }
+    .tabs button.active { background:#303030; }
+    .canvas-body { background:#101010; }
+    .canvas-ftr { background:#191919; }
+
+    .effort-control { position:relative; margin-left:auto; flex:0 0 auto; }
+    .effort-trigger { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:32px; padding:0 10px; border-radius:999px; background:transparent; border:1px solid transparent; color:#a5a5a5; font-size:11.5px; font-weight:600; }
+    .effort-trigger:hover,.effort-trigger[aria-expanded="true"] { background:#292929; border-color:rgba(255,255,255,.08); color:#f1f1f1; }
+    .effort-trigger .effort-spark { width:14px; height:14px; color:#bdbdbd; }
+    .effort-trigger .effort-chevron { width:12px; height:12px; color:#818181; transition:transform 150ms ease; }
+    .effort-trigger[aria-expanded="true"] .effort-chevron { transform:rotate(180deg); }
+    .effort-menu { position:absolute; right:0; bottom:calc(100% + 12px); z-index:110; width:258px; padding:7px; border:1px solid rgba(255,255,255,.11); border-radius:16px; background:rgba(31,31,31,.98); box-shadow:0 18px 48px rgba(0,0,0,.58); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); }
+    .effort-menu[hidden] { display:none !important; }
+    .effort-menu-title { padding:8px 9px 9px; color:#eee; font-size:12px; font-weight:650; }
+    .effort-option { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; min-height:50px; padding:8px 10px; border:0; border-radius:10px; background:transparent; text-align:left; color:#eee; white-space:normal; }
+    .effort-option:hover,.effort-option.selected { background:#2b2b2b; }
+    .effort-option-copy { display:flex; flex-direction:column; gap:3px; }
+    .effort-option-copy strong { font-size:12px; font-weight:600; }
+    .effort-option-copy small { color:#9a9a9a; font-size:11px; font-weight:400; }
+    .effort-check { visibility:hidden; color:#f3f3f3; font-size:13px; }
+    .effort-option.selected .effort-check { visibility:visible; }
+    .effort-note { margin:6px 9px 5px; color:#858585; font-size:10.5px; line-height:1.45; white-space:normal; }
+
+    .mobile-bar {
+      display:flex !important; position:fixed !important; z-index:90 !important;
+      left:50% !important; bottom:max(14px,env(safe-area-inset-bottom)) !important;
+      transform:translateX(-50%) !important; width:min(390px,calc(100vw - 28px));
+      min-height:64px; padding:6px; gap:5px; align-items:stretch;
+      border:1px solid rgba(255,255,255,.12); border-radius:23px;
+      background:rgba(29,29,29,.92); box-shadow:0 14px 42px rgba(0,0,0,.52);
+      backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px);
+    }
+    .mobile-bar button { flex:1; min-height:50px; gap:4px; padding:6px 8px; border:1px solid transparent; border-radius:17px; color:#969696; background:transparent; font-size:10.5px; font-weight:600; transition:background 160ms ease,color 160ms ease,transform 140ms ease; }
+    .mobile-bar button:hover:not(:disabled) { background:rgba(255,255,255,.05); color:#eee; border-color:transparent; }
+    .mobile-bar button.active { background:#373737; color:#fff; border-color:rgba(255,255,255,.05); }
+    .mobile-bar button svg { width:18px; height:18px; }
+    body:has(#sidebar.open) .mobile-bar { opacity:0; pointer-events:none; }
+    .composer { padding-bottom:104px !important; }
+    .canvas-ftr { margin-bottom:86px; }
+    .toasts { bottom:94px; }
+    @media (min-width:981px) {
+      .mobile-bar { left:calc(50% + 132px) !important; }
+      .composer { padding-bottom:104px !important; }
+      .canvas-ftr { margin-bottom:86px; }
+    }
+    @media (max-width:980px) {
+      .shell,.shell.collapsed { grid-template-columns:1fr; }
+      aside,.shell.collapsed aside { width:min(304px,86vw); }
+      .chat-scroll { padding:22px 16px 24px; }
+      .welcome { padding-top:clamp(42px,8vh,80px); }
+      .welcome h1 { font-size:27px; }
+      .composer { padding:8px 12px 104px !important; }
+      .composer-hint { display:none; }
+      .canvas-ftr { margin-bottom:86px; }
+      .effort-menu { right:0; width:min(258px,calc(100vw - 40px)); }
+      .vp-group,#btnToggleCanvas,.dot-pill { display:none; }
+    }
+    @media (max-width:420px) {
+      .composer-meta { max-width:105px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .effort-trigger { padding:0 8px; gap:5px; }
+      .mobile-bar { width:calc(100vw - 24px); }
+    }
   </style>
 </head>
 <body>
@@ -445,8 +575,8 @@
   <div id="shell" class="shell">
     <aside id="sidebar" aria-label="Workspace navigation">
       <div class="rail-brand">
-        <div class="brand-mark" aria-hidden="true">W</div>
-        <span class="brand-name">Workspace Studio</span>
+        <div class="brand-mark" aria-hidden="true">J</div>
+        <span class="brand-name">JARVIS</span>
         <button id="btnCloseSidebar" class="icon ghost" aria-label="Collapse sidebar" title="Collapse sidebar">
           <svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
@@ -484,7 +614,7 @@
 
       <div class="rail-account">
         <div class="acc-info">
-          <div id="accModel" class="acc-title">Local simulation</div>
+          <div id="accModel" class="acc-title">JARVIS · Local</div>
           <div id="accGh" class="acc-sub">No GitHub PAT set</div>
         </div>
         <button id="btnRailSettings" class="icon ghost" aria-label="Open settings" title="Settings">
@@ -537,14 +667,23 @@
           <div class="composer">
             <div class="composer-inner">
               <div class="composer-box">
-                <textarea id="promptInput" rows="1" placeholder="Message Studio, build a UI, or commit to owner/repo at file.html on branch ai/update" aria-label="Prompt input"></textarea>
+                <textarea id="promptInput" rows="1" placeholder="Message JARVIS…" aria-label="Prompt input"></textarea>
                 <div class="composer-bar">
                   <span id="composerMeta" class="composer-meta">0 skills active</span>
-                  <select id="reasoningSelect" class="effort-select" aria-label="Reasoning effort">
-                    <option value="low">Low effort</option>
-                    <option value="medium" selected>Medium effort</option>
-                    <option value="high">High effort</option>
-                  </select>
+                  <div class="effort-control" id="effortControl">
+                    <button id="effortTrigger" class="effort-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="effortMenu">
+                      <svg class="ico effort-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                      <span id="effortLabel">Medium</span>
+                      <svg class="ico effort-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                    </button>
+                    <div id="effortMenu" class="effort-menu" role="menu" aria-label="Reasoning effort" hidden>
+                      <div class="effort-menu-title">Reasoning effort</div>
+                      <button type="button" class="effort-option" data-effort="low" role="menuitemradio" aria-checked="false"><span class="effort-option-copy"><strong>Low</strong><small>Faster, lighter responses</small></span><span class="effort-check">✓</span></button>
+                      <button type="button" class="effort-option" data-effort="medium" role="menuitemradio" aria-checked="true"><span class="effort-option-copy"><strong>Medium</strong><small>Balanced speed and depth</small></span><span class="effort-check">✓</span></button>
+                      <button type="button" class="effort-option" data-effort="high" role="menuitemradio" aria-checked="false"><span class="effort-option-copy"><strong>High</strong><small>More deliberate problem solving</small></span><span class="effort-check">✓</span></button>
+                      <p class="effort-note">Native effort controls are used when the selected model supports them.</p>
+                    </div>
+                  </div>
                   <button id="btnSend" class="send-btn" aria-label="Send message" title="Send message">
                     <svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                   </button>
@@ -757,13 +896,13 @@
         activeTab: "preview",
         viewport: "desktop",
         collapsed: false,
-        canvasOpen: true,
+        canvasOpen: false,
         isThinking: false
       };
       state.activeChatId = state.chats[0].id;
       state.config.reasoningEffort = ["low", "medium", "high"].includes(state.config.reasoningEffort)
         ? state.config.reasoningEffort : "medium";
-      $("reasoningSelect").value = state.config.reasoningEffort;
+      $("panes").classList.toggle("no-canvas", !state.canvasOpen);
 
       const store = {
         get chat() { return state.chats.find((c) => c.id === state.activeChatId) || state.chats[0]; },
@@ -883,7 +1022,7 @@
             ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:20px}" +
             ".card{background:#101217;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:14px}" +
             ".card small{color:#8b95a5;font-size:11.5px}.card b{display:block;font-size:20px;margin-top:4px}</style></head>" +
-            "<body><div class='app'><div class='top'><span class='badge'>Local Preview</span><span style='color:#8b95a5;font-size:12px;'>No AI Key Required</span></div>" +
+            "<body><div class='app'><div class='top'><span class='badge'>JARVIS Preview</span><span style='color:#8b95a5;font-size:12px;'>No AI Key Required</span></div>" +
             "<h1>" + safeTitle + "</h1><p>Add a primary API key or a Groq fallback in <strong>Tokens</strong> for live model-generated apps and multi-turn edits.</p>" +
             "<div class='grid'><div class='card'><small>Mode</small><b>" + esc($("modeSelect").value) + "</b></div>" +
             "<div class='card'><small>Active Skills</small><b>" + state.skills.filter((s) => s.enabled).length + "</b></div>" +
@@ -908,60 +1047,52 @@
 
         async callAI(messages) {
           const rules = state.skills.filter((s) => s.enabled).map((s) => "- " + s.rule).join("\n");
-          const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort)
-            ? state.config.reasoningEffort : "medium";
+          const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort) ? state.config.reasoningEffort : "medium";
           const effortInstruction = effort === "low"
-            ? "Keep the work concise and optimize for speed while still checking the important details."
+            ? "Use a lighter, faster approach. Focus on the direct solution and avoid unnecessary complexity."
             : effort === "high"
-              ? "Spend extra effort checking edge cases, consistency, and implementation details before answering."
-              : "Use a balanced amount of analysis, checking, and response speed.";
-          const sys = "You are a senior engineer & UI designer inside Workspace Studio.\nFollow these active skills:\n" + rules +
-            "\nReasoning preference (" + effort + "): " + effortInstruction +
-            "\nWork through complex tasks as needed, but return only the useful final answer and never expose private reasoning." +
+              ? "Use a more deliberate approach. Check edge cases, verify assumptions, and review the result before responding."
+              : "Use a balanced approach: think through important details without overcomplicating the answer.";
+          const sys = "You are JARVIS, a senior engineer and UI designer.\nFollow these active skills:\n" + rules +
+            "\nReasoning preference: " + effort + ". " + effortInstruction +
+            "\nReturn only the useful final answer; do not reveal private reasoning." +
             "\nWhen creating or updating UI, return a complete single-file document inside a " + FENCE + "html code block." +
             "\nWhen asked to commit, emit a " + FENCE + "json github_commit block with owner, repo, branch (feat/, fix/, or ai/ only), path, and message.";
-          const thread = [{ role: "system", content: sys },
-            ...messages.slice(-10).map((m) => ({ role: m.role, content: m.text }))];
+          const thread = [{ role: "system", content: sys }, ...messages.slice(-10).map((m) => ({ role: m.role, content: m.text }))];
           const providers = [];
-          if (state.config.aiKey) {
-            providers.push({
-              name: "Primary",
-              url: state.config.aiUrl || DEFAULT_AI_URL,
-              key: state.config.aiKey,
-              model: state.config.aiModel || "gpt-4o-mini",
-              groq: false
-            });
-          }
-          if (state.config.groqKey) {
-            providers.push({
-              name: "Groq",
-              url: "https://api.groq.com/openai/v1/chat/completions",
-              key: state.config.groqKey,
-              model: state.config.groqModel || "openai/gpt-oss-120b",
-              groq: true
-            });
-          }
+          if (state.config.aiKey) providers.push({
+            name: "Primary", url: state.config.aiUrl || DEFAULT_AI_URL, key: state.config.aiKey,
+            model: state.config.aiModel || "gpt-4o-mini", groq: false
+          });
+          if (state.config.groqKey) providers.push({
+            name: "Groq", url: "https://api.groq.com/openai/v1/chat/completions", key: state.config.groqKey,
+            model: state.config.groqModel || "openai/gpt-oss-120b", groq: true
+          });
           if (!providers.length) throw new Error("Add a primary AI key or a Groq key in Tokens.");
+
+          const supportsGroqEffort = (model) =>
+            /^(openai\/gpt-oss-(20b|120b)|qwen\/qwen3\.8-27b|meta-models\/muse-spark-open)$/i.test(model.trim());
+          const supportsOpenAIEffort = (model) =>
+            /^(o[1-9](?:-|$)|gpt-5(?:[.-]|$))/i.test(model.trim());
 
           let lastError = null;
           for (let i = 0; i < providers.length; i++) {
             const provider = providers[i];
             try {
-              const nativeEffort = provider.groq
-                ? /openai\/gpt-oss-(20b|120b)|qwen3(\.8)?-27b|muse-spark-open/i.test(provider.model)
-                : /(^|\/)(o[1-9](-|$)|gpt-5(-|$)|gpt-oss(-|$))/i.test(provider.model);
+              const groqNativeEffort = provider.groq && supportsGroqEffort(provider.model);
+              const primaryNativeEffort = !provider.groq && supportsOpenAIEffort(provider.model);
+              const nativeEffort = groqNativeEffort || primaryNativeEffort;
+              const isGroqGptOss = provider.groq && /^openai\/gpt-oss-(20b|120b)$/i.test(provider.model.trim());
               const payload = {
                 model: provider.model,
                 messages: thread,
                 ...(nativeEffort ? { reasoning_effort: effort } : {}),
-                ...(provider.groq ? { include_reasoning: false } : {})
+                ...(isGroqGptOss ? { include_reasoning: false } : {}),
+                ...(provider.groq && nativeEffort && !isGroqGptOss ? { reasoning_format: "hidden" } : {})
               };
               const res = await this.request(provider.url, {
                 method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + provider.key
-                },
+                headers: { "Content-Type": "application/json", Authorization: "Bearer " + provider.key },
                 body: JSON.stringify(payload)
               });
               if (!res.ok) {
@@ -969,10 +1100,9 @@
                 throw new Error(provider.name + " API HTTP " + res.status + (errTxt ? ": " + errTxt.slice(0, 180) : ""));
               }
               const data = await res.json();
-              const content = data && data.choices && data.choices[0] &&
-                data.choices[0].message && data.choices[0].message.content;
+              const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
               if (!content) throw new Error(provider.name + " API returned an empty response.");
-              return { content, provider: provider.name };
+              return { content, provider: provider.name, nativeEffort };
             } catch (err) {
               lastError = err;
               if (i < providers.length - 1) {
@@ -1049,6 +1179,28 @@
         }
       };
 
+      /* Reasoning effort menu */
+      function renderReasoningControl() {
+        const effort = ["low", "medium", "high"].includes(state.config.reasoningEffort) ? state.config.reasoningEffort : "medium";
+        $("effortLabel").textContent = effort.charAt(0).toUpperCase() + effort.slice(1);
+        $("effortTrigger").setAttribute("aria-label", "Reasoning effort: " + effort);
+        $("effortMenu").querySelectorAll("[data-effort]").forEach((option) => {
+          const selected = option.dataset.effort === effort;
+          option.classList.toggle("selected", selected);
+          option.setAttribute("aria-checked", String(selected));
+        });
+        renderDockState();
+      }
+      function setReasoningEffort(effort) {
+        if (!["low", "medium", "high"].includes(effort)) return;
+        state.config.reasoningEffort = effort;
+        store.saveConfig();
+        renderReasoningControl();
+        $("effortMenu").hidden = true;
+        $("effortTrigger").setAttribute("aria-expanded", "false");
+        ui.setStatus("Reasoning preference · " + effort);
+      }
+
       /* 5. Rendering */
       const ui = {
         setStatus(msg) { $("statusMsg").textContent = msg || "Ready"; },
@@ -1062,7 +1214,7 @@
           $("ghText").textContent = hasGh ? "PAT connected" : "No PAT";
           $("accModel").textContent = hasPrimary
             ? (state.config.aiModel || "gpt-4o-mini")
-            : hasGroq ? "Groq · " + (state.config.groqModel || "openai/gpt-oss-120b") : "Local simulation";
+            : hasGroq ? "Groq · " + (state.config.groqModel || "openai/gpt-oss-120b") : "JARVIS · Local";
           $("accGh").textContent = hasGh ? "GitHub PAT active" : "No GitHub PAT set";
           const on = state.skills.filter((s) => s.enabled).length;
           $("skillBadge").textContent = on + "/" + state.skills.length;
@@ -1140,9 +1292,9 @@
           if (!chat.messages.length && !state.isThinking) {
             log.innerHTML =
               '<div class="welcome">' +
-                '<div class="welcome-logo" aria-hidden="true">W</div>' +
-                '<h1>What are we building today?</h1>' +
-                '<p>Generate live HTML artifacts, inspect diffs, manage multi-chat sessions, and ship to GitHub through guarded feature branches.</p>' +
+                '<div class="welcome-logo" aria-hidden="true">J</div>' +
+                '<h1>What can I help with?</h1>' +
+                '<p>Ask anything, write code, or build something. Your workspace is ready.</p>' +
                 '<div class="starters">' +
                   '<button class="starter" data-prompt="Build a minimal dark SaaS pricing page with monthly/annual toggle and crisp borders"><strong>Pricing UI Artifact</strong><span>Interactive toggle with high-contrast dark cards</span></button>' +
                   '<button class="starter" data-prompt="Build a Kanban board with add-task input, priority badges, and column counters"><strong>Kanban Workspace</strong><span>Interactive columns using native browser state</span></button>' +
@@ -1168,7 +1320,7 @@
             const commitCard = m.commit ? this.renderCommitCard(m) : "";
             const isLast = idx === chat.messages.length - 1;
             return '<div class="msg-row assistant" data-msg-id="' + esc(m.id) + '">' +
-              '<div class="avatar" aria-hidden="true">W</div>' +
+              '<div class="avatar" aria-hidden="true">J</div>' +
               '<div class="msg-body ' + (m.isError ? "error" : "") + '">' +
                 parse.markdown(m.text) + artCard + commitCard +
                 '<div class="msg-actions">' +
@@ -1179,7 +1331,7 @@
           }).join("");
 
           const typing = state.isThinking
-            ? '<div class="msg-row assistant"><div class="avatar" aria-hidden="true">W</div><div class="msg-body"><div class="typing" aria-label="Thinking"><i></i><i></i><i></i></div></div></div>'
+            ? '<div class="msg-row assistant"><div class="avatar" aria-hidden="true">J</div><div class="msg-body"><div class="typing" aria-label="Thinking"><i></i><i></i><i></i></div></div></div>'
             : "";
 
           log.innerHTML = rows + typing;
@@ -1200,12 +1352,7 @@
             $(id).classList.toggle("active", active);
             $(id).setAttribute("aria-selected", String(active));
           }
-          if (isMobile()) {
-            const canvasVisible = $("main").dataset.view === "canvas";
-            $("mChat").classList.toggle("active", !canvasVisible);
-            $("mCode").classList.toggle("active", canvasVisible && state.activeTab === "code");
-            $("mArtifacts").classList.toggle("active", canvasVisible && state.activeTab !== "code");
-          }
+          renderDockState();
           for (const [id, vp] of [["vpDesktop", "desktop"], ["vpTablet", "tablet"], ["vpMobile", "mobile"]]) {
             $(id).classList.toggle("active", state.viewport === vp);
           }
@@ -1253,13 +1400,20 @@
       /* 6. Actions / Controller */
       function setMobileView(view) {
         const isChat = view === "chat";
-        $("main").dataset.view = isChat ? "chat" : "canvas";
+        state.canvasOpen = !isChat;
         if (view === "code") state.activeTab = "code";
         else if (view === "artifacts") state.activeTab = "preview";
+        $("panes").classList.toggle("no-canvas", !state.canvasOpen);
+        $("main").dataset.view = isMobile() ? (isChat ? "chat" : "canvas") : "chat";
+        renderDockState();
+        if (!isChat) ui.renderCanvas();
+      }
+
+      function renderDockState() {
+        const isChat = !state.canvasOpen;
         $("mChat").classList.toggle("active", isChat);
         $("mCode").classList.toggle("active", !isChat && state.activeTab === "code");
         $("mArtifacts").classList.toggle("active", !isChat && state.activeTab !== "code");
-        if (!isChat) ui.renderCanvas();
       }
 
       function closeMobileDrawer() {
@@ -1319,6 +1473,7 @@
           let reply = "";
           let html = null;
           let aiProvider = "";
+          let nativeEffort = false;
           let commit = parse.commit(prompt);
 
           if (!state.config.aiKey && !state.config.groqKey) {
@@ -1335,6 +1490,7 @@
             const completion = await net.callAI(chat.messages);
             reply = completion.content;
             aiProvider = completion.provider;
+            nativeEffort = completion.nativeEffort;
             html = parse.extractHtml(reply);
             const replyCommit = parse.commit(reply);
             if (replyCommit) commit = replyCommit;
@@ -1362,7 +1518,7 @@
           store.saveChats();
           ui.renderChat();
           ui.renderCanvas();
-          ui.setStatus(aiProvider === "Groq" ? "Groq response ready" : html ? "Artifact updated" : "Ready");
+          ui.setStatus(aiProvider ? aiProvider + " · " + state.config.reasoningEffort + " effort" + (nativeEffort ? "" : " preference") : html ? "Artifact updated" : "Ready");
         } catch (err) {
           chat.messages.push({ id: uid("m"), role: "assistant", text: err.message, isError: true });
           state.isThinking = false;
@@ -1445,10 +1601,7 @@
       $("railTabChats").onclick = () => switchRailTab("chats");
       $("railTabSkills").onclick = () => switchRailTab("skills");
 
-      $("btnToggleCanvas").onclick = () => {
-        state.canvasOpen = !state.canvasOpen;
-        $("panes").classList.toggle("no-canvas", !state.canvasOpen);
-      };
+      $("btnToggleCanvas").onclick = () => setMobileView(state.canvasOpen ? "chat" : "artifacts");
       $("mChat").onclick = () => setMobileView("chat");
       $("mCode").onclick = () => setMobileView("code");
       $("mArtifacts").onclick = () => setMobileView("artifacts");
@@ -1510,8 +1663,9 @@
         if (artBtn) {
           store.chat.activeArtifactIdx = Number(artBtn.dataset.openArt);
           state.activeTab = "preview";
-          if (!state.canvasOpen && !isMobile()) { state.canvasOpen = true; $("panes").classList.remove("no-canvas"); }
-          if (isMobile()) setMobileView("artifacts");
+          state.canvasOpen = true;
+          $("panes").classList.remove("no-canvas");
+          setMobileView("artifacts");
           ui.renderCanvas();
           return;
         }
@@ -1529,7 +1683,7 @@
           store.chat.artifacts.push({ id: uid("art"), title: "Snippet Preview", code, createdAt: Date.now() });
           store.chat.activeArtifactIdx = store.chat.artifacts.length - 1;
           state.activeTab = "preview";
-          if (isMobile()) setMobileView("artifacts");
+          setMobileView("artifacts");
           ui.renderCanvas();
           return;
         }
@@ -1560,11 +1714,28 @@
         }
       };
 
-      $("reasoningSelect").onchange = (e) => {
-        state.config.reasoningEffort = ["low", "medium", "high"].includes(e.target.value) ? e.target.value : "medium";
-        store.saveConfig();
-        ui.setStatus("Reasoning effort · " + state.config.reasoningEffort);
+      renderReasoningControl();
+      $("effortTrigger").onclick = () => {
+        const open = $("effortMenu").hidden;
+        $("effortMenu").hidden = !open;
+        $("effortTrigger").setAttribute("aria-expanded", String(open));
       };
+      $("effortMenu").onclick = (event) => {
+        const option = event.target.closest("[data-effort]");
+        if (option) setReasoningEffort(option.dataset.effort);
+      };
+      document.addEventListener("pointerdown", (event) => {
+        if (!$("effortControl").contains(event.target)) {
+          $("effortMenu").hidden = true;
+          $("effortTrigger").setAttribute("aria-expanded", "false");
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          $("effortMenu").hidden = true;
+          $("effortTrigger").setAttribute("aria-expanded", "false");
+        }
+      });
       $("promptInput").oninput = autoResizePrompt;
       $("promptInput").onkeydown = (e) => {
         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); }
@@ -1606,7 +1777,7 @@
       $("btnRailSettings").onclick = openSettings;
       $("btnCancelSettings").onclick = () => $("settingsDialog").close();
       $("btnClearTokens").onclick = () => {
-        state.config = { reasoningEffort: $("reasoningSelect").value };
+        state.config = { reasoningEffort: state.config.reasoningEffort || "medium" };
         store.saveConfig();
         $("ghToken").value = "";
         $("aiUrl").value = DEFAULT_AI_URL;
@@ -1626,7 +1797,7 @@
           aiKey: $("aiKey").value.trim(),
           groqModel: $("groqModel").value.trim() || "openai/gpt-oss-120b",
           groqKey: $("groqKey").value.trim(),
-          reasoningEffort: $("reasoningSelect").value,
+          reasoningEffort: state.config.reasoningEffort || "medium",
           corsProxy: $("corsProxy").value.trim()
         };
         store.saveConfig();
